@@ -1,0 +1,1983 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Alerte météo exploitation</title>
+<meta name="description" content="Alertes météo d'exploitation : relance du chauffage, neige, verglas, vent, orages, alertes clients.">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1F1A16" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icones/icone-32.png">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Alerte météo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ===== Charte Hervé Thermique 2026 (gabarit PPT 2026) ===== */
+:root{
+  --ht-orange:#EE7103; --ht-orange-f:#B85400; --ht-orange2:#F15923; --ht-orange-l:#FDF1E6;
+  --ht-canard:#009EB2; --ht-noir:#27201C; --ht-gris:#6B6E70; --ht-gris2:#A9ADB0; --ht-carte:#EFF0F0;
+  --vert:#2E8B57; --rouge:#C62828;
+  /* alias utilisés par les graphiques et le module clients */
+  --ht-rouge:var(--rouge); --ht-bleu:var(--ht-canard); --ht-ciel:#7FCFDB;
+  --fond:#F6F6F6; --panneau:#FFFFFF; --carte:var(--ht-carte); --zebra:#F7F8F8; --encre:var(--ht-noir); --doux:var(--ht-gris); --trait:#E2E4E5;
+  --chaud:var(--ht-orange); --chaud-l:#FDF1E6; --froid:var(--ht-canard); --froid-l:#E5F5F7; --gel:#7FCFDB;
+  --vig:var(--ht-orange); --vig-l:#FDF1E6; --ok:var(--vert); --ok-l:#E8F3ED; --tempete:#8E1B1B;
+  --f-titre:"Raleway","Segoe UI",Arial,sans-serif; --f-texte:"Raleway","Segoe UI",Arial,sans-serif; --f-num:"Montserrat","Segoe UI",Arial,sans-serif;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --fond:#15110E; --panneau:#1F1A16; --carte:#29231E; --zebra:#231E1A; --encre:#F3EFEB; --doux:#B4ADA7; --trait:#3A332D;
+  --chaud-l:#3A2312; --froid-l:#0F2E33; --vig-l:#3A2312; --ok-l:#16291F; --ht-orange-f:#FF9A45;}}
+:root[data-theme="dark"]{--fond:#15110E; --panneau:#1F1A16; --carte:#29231E; --zebra:#231E1A; --encre:#F3EFEB; --doux:#B4ADA7; --trait:#3A332D;
+  --chaud-l:#3A2312; --froid-l:#0F2E33; --vig-l:#3A2312; --ok-l:#16291F; --ht-orange-f:#FF9A45;}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--fond);color:var(--encre);font:16px/1.5 var(--f-texte)}
+button,input,select{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--ht-orange);outline-offset:2px}
+.page{max-width:1180px;margin:0 auto;padding:16px}
+.entete{background:var(--panneau);color:var(--encre);border-bottom:4px solid var(--ht-orange)}
+.entete .page{padding-top:14px;padding-bottom:0}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 24px}
+.marque{font:800 .95rem/1 var(--f-titre);letter-spacing:.02em;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.marque{color:var(--ht-orange-f)}
+.marque b{display:inline-block;width:10px;height:10px;background:var(--ht-orange);border-radius:50%}
+.entete #maj{color:var(--doux)}
+.entete .btn{background:var(--panneau)}
+.entete .btn:hover{border-color:var(--ht-orange)}
+.btn.prim,.entete .btn.prim{background:var(--ht-orange);border-color:var(--ht-orange);color:#fff}
+.btn.prim:hover{background:var(--ht-orange-f)}
+.cp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cp input{width:9em;height:38px;padding:0 10px;border:1px solid var(--trait);border-radius:6px;background:var(--fond)}
+.cp select{height:38px}
+.cp .btn,.cp input,.cp select{height:38px;box-sizing:border-box}
+.cp .btn{padding-top:0;padding-bottom:0}
+.cp select{padding:7px 8px;border:1px solid var(--trait);border-radius:6px;background:var(--panneau);max-width:15em}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#cpMsg{font-size:.85rem;color:var(--doux);width:100%}
+h1{font:700 2.1rem/1.1 var(--f-titre);margin:0;letter-spacing:-.01em}
+h1 small{display:block;font:400 1rem/1.4 var(--f-texte);color:var(--doux);letter-spacing:0;margin-top:4px}
+.outils{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--trait);background:var(--panneau);padding:7px 14px;border-radius:6px;cursor:pointer}
+.btn:hover{border-color:var(--doux)}
+a.btn{color:var(--encre);text-decoration:none;display:inline-block}
+
+#maj{color:var(--doux);font-size:.9rem}
+h2{font:700 1.2rem/1.2 var(--f-titre);margin:0 0 10px;color:var(--encre);padding-left:10px;border-left:4px solid var(--ht-orange)}
+@media (prefers-color-scheme:dark){h2{color:var(--encre)}}
+section{margin-top:22px}
+.bloc{background:var(--panneau);border:1px solid var(--trait);border-radius:10px;padding:16px;box-shadow:0 1px 2px rgba(60,40,10,.04)}
+
+/* Bandeau de décision */
+/* Niveaux : RAS / à noter / à surveiller / risque fort */
+.n-ok{--c:var(--ok);--cf:#3d7f3d;--cl:var(--panneau)}
+.n-info{--c:var(--ht-bleu);--cf:#2f6fa3;--cl:var(--froid-l)}
+.n-vig{--c:var(--vig);--cf:#b86d00;--cl:var(--vig-l)}
+.n-fort{--c:var(--chaud);--cf:#b83a1b;--cl:var(--chaud-l)}
+.puce{display:inline-block;padding:2px 9px;border-radius:10px;font-size:.75rem;font-weight:700;line-height:1.4;white-space:nowrap;background:var(--cf);color:#fff}
+
+/* Bandeau de décision : 5 blocs sur une ligne */
+.decisions{display:grid;grid-template-columns:repeat(5,minmax(200px,1fr));gap:12px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x mandatory}
+.dec{min-width:0;padding:12px 14px 13px;border:1px solid var(--trait);border-top:5px solid var(--c);border-radius:10px;background:var(--cl);scroll-snap-align:start}
+.dec-t{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dec h3{margin:0;font:600 .9rem/1.3 var(--f-texte);color:var(--doux)}
+.dec .etat{font:700 1.15rem/1.25 var(--f-titre);margin:8px 0 2px}
+.dec .quand{margin:0;font-size:.88rem;font-weight:600}
+.dec p{margin:3px 0 0;font-size:.84rem;line-height:1.4;color:var(--doux)}
+.dec a{color:inherit}
+
+/* Vigilance détaillée : volet dépliant */
+details.depli>summary{display:flex;flex-wrap:nowrap;align-items:center;gap:8px 14px;cursor:pointer;list-style:none;padding:10px 14px;border:1px solid var(--trait);border-radius:10px;background:var(--panneau)}
+details.depli>summary::-webkit-details-marker{display:none}
+details.depli>summary h2{margin:0}
+details.depli>summary h2{flex:none}
+details.depli .resume{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;gap:6px;font-size:.88rem;color:var(--doux)}
+details.depli .fleche{flex:none;margin-left:auto;white-space:nowrap;font-size:.88rem;color:var(--doux)}
+@media(max-width:700px){details.depli>summary{flex-wrap:wrap}}
+details.depli .fleche::after{content:"Afficher le détail ▾"}
+details.depli[open] .fleche::after{content:"Masquer ▴"}
+details.depli[open]>summary{border-radius:10px 10px 0 0;border-bottom-color:transparent}
+details.depli>.bloc{border-top:0;border-radius:0 0 10px 10px}
+details.depli .resume .puce{font-weight:600}
+/* Vigilance détaillée */
+.vigi{display:grid;gap:8px}
+.vl{display:grid;grid-template-columns:13em 7.5em minmax(0,1fr) minmax(0,14em);gap:4px 12px;align-items:center;padding:9px 12px;border-radius:8px;border-left:5px solid var(--c);background:var(--cl);border-top:1px solid var(--trait);border-right:1px solid var(--trait);border-bottom:1px solid var(--trait)}
+.vl-nom{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font:700 .95rem/1.2 var(--f-titre)}
+.vl-val{font:700 1.08rem/1.2 var(--f-titre);white-space:nowrap}
+.vl-det{font-size:.84rem;line-height:1.4;color:var(--doux)}
+.vl-det b{color:var(--encre);font-weight:600}
+.vl-quand{font-size:.84rem;line-height:1.4;font-weight:600;text-align:right}
+.vl-nom{flex-direction:row!important;align-items:center!important;justify-content:space-between;gap:8px!important}
+.vigi-t{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:.85rem;color:var(--doux)}
+details.episodes{margin-top:12px}
+details.episodes summary{cursor:pointer;font-weight:600;font-size:.9rem}
+@media(max-width:860px){.vl{grid-template-columns:minmax(0,1fr) auto}.vl-det,.vl-quand{grid-column:1/-1;text-align:left}.vl-nom{justify-content:flex-start}}
+
+.grille{display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.grille>*{min-width:0}
+@media(min-width:960px){.grille{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+.defil{overflow-x:auto}
+svg{display:block}
+svg text{font-family:var(--f-texte);fill:var(--doux);font-size:12px}
+svg .val{fill:var(--encre);font-weight:600}
+svg .axe{stroke:var(--trait)}
+svg .seuil{stroke:var(--chaud);stroke-dasharray:6 4}
+svg .zero{stroke:var(--froid);stroke-dasharray:2 3}
+svg .barre{fill:url(#degrade)}
+svg .enveloppe{fill:var(--ht-ciel);opacity:.18}
+svg .courbe{fill:none;stroke:var(--ht-orange);stroke-width:2.4}
+svg .pluie{fill:var(--ht-bleu);opacity:.5}
+svg .neige{fill:var(--gel)}
+svg .evt{fill:var(--vig);opacity:.18}
+svg .attenuee{fill:none;stroke:var(--encre);stroke-width:1.6;stroke-dasharray:5 4;opacity:.75}
+svg .r0{fill:var(--doux);opacity:.35} svg .r1{fill:var(--vig)} svg .r2{fill:var(--chaud)} svg .r3{fill:var(--tempete)}
+svg .gmoy{fill:none;stroke:var(--encre);stroke-width:1.4}
+svg .sv1{stroke:var(--vig);stroke-dasharray:6 4} svg .sv2{stroke:var(--chaud);stroke-dasharray:6 4} svg .sv3{stroke:var(--tempete);stroke-dasharray:6 4}
+svg .eclair{font-size:15px;fill:var(--vig)}
+.legende{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.85rem;color:var(--doux);margin-top:8px}
+.legende i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{padding:7px 8px;border-bottom:1px solid var(--trait);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--doux);font-size:.85rem}
+tr.gel td:first-child{box-shadow:inset 4px 0 var(--froid)}
+tr.chauffe td:first-child{box-shadow:inset 4px 0 var(--chaud)}
+.pastille{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.8rem;font-weight:600}
+.p-fort{background:var(--chaud);color:#fff}.p-poss{background:var(--vig);color:#1b1400}
+.vide{color:var(--doux);margin:0}
+.grp{font:700 .95rem var(--f-titre);margin:12px 0 2px;color:var(--doux)}
+details.reglages{margin-top:22px}
+details.reglages summary{cursor:pointer;font:700 1.05rem var(--f-titre)}
+fieldset.gr{border:1px solid var(--trait);border-radius:8px;padding:10px 16px 16px;margin:16px 0 0;min-width:0}
+fieldset.gr legend{font:700 .95rem var(--f-titre);padding:0 6px;color:var(--encre)}
+.champs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 16px;align-items:end}
+.champs label{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:.85rem;color:var(--doux)}
+.champs .l2{grid-column:span 2}
+.champs .lib{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.saisie{display:flex;height:38px;border:1px solid var(--trait);border-radius:6px;background:var(--fond);overflow:hidden}
+.saisie:focus-within{outline:3px solid var(--ht-orange);outline-offset:1px}
+.saisie input,.saisie select{flex:1;min-width:0;height:100%;padding:0 10px;border:0;background:transparent;color:var(--encre)}
+.saisie input:focus-visible,.saisie select:focus-visible{outline:none}
+.saisie .u{display:flex;align-items:center;min-width:3.4em;justify-content:center;padding:0 8px;border-left:1px solid var(--trait);background:var(--panneau);color:var(--doux);font-size:.82rem;white-space:nowrap}
+@media(max-width:760px){.champs{grid-template-columns:repeat(2,minmax(0,1fr))}.champs>span[aria-hidden]{display:none}}
+@media(max-width:440px){.champs{grid-template-columns:minmax(0,1fr)}.champs .l2{grid-column:auto}}
+.aide{font-size:.85rem;color:var(--doux);margin:8px 0 0}
+#erreur{display:none;margin-top:16px;padding:12px 16px;border-left:6px solid var(--chaud);background:var(--chaud-l);border-radius:6px}
+footer{margin:28px 0 8px;font-size:.82rem;color:var(--doux)}
+/* Onglets et module clients */
+.onglets{display:flex;gap:2px;margin-top:14px;overflow-x:auto}
+.onglets button{border:0;background:none;padding:10px 14px 9px;border-bottom:3px solid transparent;cursor:pointer;color:var(--doux);font:600 .95rem var(--f-texte);white-space:nowrap}
+.onglets button[aria-selected="true"]{color:var(--encre);border-bottom-color:var(--ht-orange)}
+.onglets button:hover{color:var(--encre)}
+.compte{display:inline-block;min-width:1.6em;padding:0 6px;margin-left:4px;border-radius:10px;background:var(--chaud);color:#fff;font-size:.75rem;line-height:1.5;text-align:center}
+.compte:empty{display:none}
+.barre{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:18px 0 14px}
+.barre .meta{color:var(--doux);font-size:.88rem;margin-right:auto}
+.bandeau{padding:10px 14px;border-radius:8px;margin:12px 0;border-left:5px solid}
+.bandeau.err{background:var(--chaud-l);border-color:var(--chaud)}
+.bandeau.info{background:var(--froid-l);border-color:var(--ht-bleu)}
+.bandeau ul{margin:4px 0 0;padding-left:18px}
+#pilote{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+#pilote[hidden]{display:none}
+.videC{padding:36px 20px;text-align:center;color:var(--doux);background:var(--panneau);border:1px solid var(--trait);border-radius:10px}
+.videC b{display:block;color:var(--encre);font-size:1.05rem;margin-bottom:4px}
+.groupe{background:var(--panneau);border:1px solid var(--trait);border-top:5px solid var(--c);border-radius:10px;margin-bottom:16px;padding:14px 16px}
+.g-t{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+.g-t h3{font:700 1.05rem var(--f-titre);margin:0}
+.dest{color:var(--doux);font-size:.85rem}
+.site{margin-top:12px}
+.site h4{font-size:.95rem;margin:0 0 6px;display:flex;gap:4px 10px;align-items:baseline;flex-wrap:wrap}
+.lien{border:0;background:none;padding:0;color:var(--doux);text-decoration:underline;cursor:pointer;font-size:.82rem}
+.lien:hover{color:var(--ht-orange-f)}
+.al{display:grid;grid-template-columns:24px 11em 8.5em 10em minmax(0,1fr);gap:4px 10px;align-items:center;padding:7px 10px;margin-bottom:5px;border-radius:7px;border-left:5px solid var(--c);background:var(--cl)}
+.hist .al{grid-template-columns:11em 8.5em 10em minmax(0,1fr)}
+.al input{width:18px;height:18px;accent-color:var(--ht-orange)}
+.al .nom{font-weight:700}
+.al .val{font-weight:700}
+.al .det{font-size:.84rem;color:var(--doux)}
+.al .det b{color:var(--encre);font-weight:600}
+.agg{font-size:.72rem;font-weight:700;color:var(--chaud);margin-left:6px}
+details.msg{margin-top:12px}
+details.msg summary{cursor:pointer;color:var(--doux);font-size:.88rem}
+textarea{width:100%;min-height:92px;margin-top:6px;padding:8px 10px;border:1px solid var(--trait);border-radius:6px;background:var(--fond);color:var(--encre);font:inherit;resize:vertical}
+.g-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.g-actions .note{color:var(--doux);font-size:.82rem;flex:1 1 16em}
+.btn:disabled{opacity:.5;cursor:default}
+.pts{display:flex;flex-wrap:wrap;gap:4px}
+.tsites th,.tsites td{text-align:left;vertical-align:top;white-space:normal}
+@media(max-width:760px){.al{grid-template-columns:24px minmax(0,1fr) auto}.al .val,.al .det{grid-column:2/-1}
+  .hist .al{grid-template-columns:minmax(0,1fr) auto}.hist .al .val,.hist .al .det{grid-column:1/-1}}
+/* =====================================================================
+   COUCHE UX/UI – CHARTE HERVÉ THERMIQUE 2026
+   Raleway (texte, titres ExtraBold) · Montserrat (chiffres, numéros « 01. »)
+   Orange EE7103 · rubrique F15923 · bleu canard 009EB2 · texte 27201C · gris 6B6E70 · cartes EFF0F0
+   ===================================================================== */
+body{font-size:15.5px;line-height:1.5;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3,h4{font-family:var(--f-titre)}
+a{color:var(--ht-orange-f)}
+::selection{background:var(--ht-orange-l)}
+
+/* ---- Marque ---- */
+.logo-ht{display:inline-flex;align-items:center;gap:10px;color:var(--encre)}
+.fleche-ht{flex:none;width:26px;height:26px;background:var(--ht-orange);clip-path:polygon(0 0,58% 0,100% 50%,58% 100%,0 100%,42% 50%)}
+.nom-ht{font:500 1rem/1 var(--f-titre);text-transform:uppercase;letter-spacing:.09em}
+.nom-ht b{font-weight:800;margin-left:.32em}
+.baseline{font:700 .7rem/1.2 var(--f-texte);letter-spacing:.15em;text-transform:uppercase;color:var(--ht-orange-f)}
+
+/* ---- En-tête ---- */
+.entete{background:var(--panneau);border-bottom:0}
+.entete .page{padding-top:0;padding-bottom:0}
+.bandeau-marque{border-bottom:1px solid var(--trait)}
+.bandeau-marque .page{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:11px;padding-bottom:11px}
+header{align-items:flex-end;padding:20px 0 18px}
+.titres{min-width:0}
+.rubrique{margin:0 0 6px;font:700 .78rem/1.2 var(--f-texte);letter-spacing:.13em;text-transform:uppercase;color:var(--ht-orange2)}
+h1{font:800 2.05rem/1.1 var(--f-titre);letter-spacing:-.01em;color:var(--encre)}
+.sous{margin:7px 0 0;color:var(--doux);font-size:.95rem}
+.outils{gap:10px}
+#maj{display:inline-flex;align-items:center;gap:8px;font-size:.85rem;color:var(--doux)}
+#maj::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--ht-gris2)}
+#maj[data-etat="ok"]::before{background:var(--vert);box-shadow:0 0 0 3px rgba(46,139,87,.2)}
+#maj[data-etat="demo"]::before{background:var(--ht-canard);box-shadow:0 0 0 3px rgba(0,158,178,.2)}
+#maj[data-etat="charge"]::before{background:var(--ht-orange);animation:pouls 1s ease-in-out infinite}
+#maj[data-etat="err"]::before{background:var(--rouge);box-shadow:0 0 0 3px rgba(198,40,40,.2)}
+@keyframes pouls{50%{opacity:.25}}
+
+/* ---- Onglets (restent visibles au défilement) ---- */
+.nav-onglets{position:sticky;top:0;z-index:20;background:var(--panneau);border-bottom:1px solid var(--trait);box-shadow:0 1px 0 rgba(39,32,28,.03),0 6px 16px -12px rgba(39,32,28,.35)}
+.nav-onglets .page{padding-top:0;padding-bottom:0}
+.onglets{margin:0;gap:4px;scrollbar-width:none}
+.onglets::-webkit-scrollbar{display:none}
+.onglets button{font:700 .9rem var(--f-texte);padding:14px 14px 11px;border-bottom:3px solid transparent;color:var(--doux);transition:color .15s,border-color .15s}
+.onglets button:hover{color:var(--encre);border-bottom-color:var(--trait)}
+.onglets button[aria-selected="true"]{color:var(--ht-orange-f);border-bottom-color:var(--ht-orange)}
+.compte{background:var(--rouge);font:700 .72rem/1.55 var(--f-num);vertical-align:1px}
+
+/* ---- Boutons et champs ---- */
+.btn{border-radius:4px;padding:8px 16px;font-weight:600;font-size:.92rem;border:1px solid #CFD2D4;background:var(--panneau);color:var(--encre);transition:background .15s,border-color .15s,color .15s}
+.btn:hover{border-color:var(--ht-orange);color:var(--ht-orange-f)}
+.btn.prim,.entete .btn.prim{background:var(--ht-orange);border-color:var(--ht-orange);color:#fff;font-weight:700}
+.btn.prim:hover{background:#D86500;border-color:#D86500;color:#fff}
+.btn:disabled,.btn:disabled:hover{opacity:.45;cursor:default;border-color:#CFD2D4;color:var(--encre)}
+.btn.prim:disabled{background:var(--ht-orange);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--ht-orange);outline-offset:2px}
+.saisie{border-radius:4px;border-color:#D5D8DA;background:var(--panneau)}
+.saisie .u{background:var(--carte)}
+.cp input,.cp select,textarea{border-radius:4px}
+
+/* ---- Titres de section numérotés « 01. » (intercalaires du gabarit) ---- */
+#o-tdb{counter-reset:sec}
+h2{display:flex;align-items:baseline;gap:10px;font:800 1.12rem/1.2 var(--f-titre);color:var(--encre);border-left:0;padding-left:0;margin:0 0 12px}
+#o-tdb h2::before{counter-increment:sec;content:counter(sec,decimal-leading-zero) ".";font:900 1.3rem/1 var(--f-num);color:var(--ht-orange)}
+section{margin-top:30px}
+
+/* ---- Blocs ---- */
+.bloc{border:1px solid var(--trait);border-radius:6px;box-shadow:0 1px 2px rgba(39,32,28,.05)}
+details.depli>summary{border-radius:6px}
+details.depli[open]>summary{border-radius:6px 6px 0 0}
+details.depli>.bloc{border-radius:0 0 6px 6px}
+
+/* ---- Niveaux (vert / rouge réservés aux tendances bonnes ou mauvaises) ---- */
+.n-ok{--c:var(--vert);--cf:#23704A;--cl:var(--carte)}
+.n-info{--c:var(--ht-canard);--cf:#007886;--cl:var(--froid-l)}
+.n-vig{--c:var(--ht-orange);--cf:#B85400;--cl:var(--vig-l)}
+.n-fort{--c:var(--rouge);--cf:#A61F1F;--cl:#FBEAEA}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .n-fort{--cl:#3A1818}:root:not([data-theme="light"]) .n-ok{--cf:#3FAE72}}
+:root[data-theme="dark"] .n-fort{--cl:#3A1818}
+.puce{border-radius:3px;font:700 .66rem/1.4 var(--f-texte);letter-spacing:.06em;text-transform:uppercase;padding:3px 7px}
+
+/* ---- « À retenir » : la conclusion d'abord ---- */
+.message-cle{margin-top:24px;padding:18px 22px 18px 20px;background:var(--panneau);border:1px solid var(--trait);border-left:6px solid var(--c);border-radius:6px;box-shadow:0 1px 2px rgba(39,32,28,.05)}
+.message-cle[hidden]{display:none}
+.mc-k{margin:0 0 4px;font:700 .74rem/1.2 var(--f-texte);letter-spacing:.13em;text-transform:uppercase;color:var(--ht-orange2)}
+.mc-t{margin:0;font:800 1.4rem/1.25 var(--f-titre);color:var(--encre)}
+.mc-l{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.mc-l>span{display:inline-flex;align-items:center;gap:8px;padding:5px 10px 5px 6px;background:var(--cl);border-radius:4px;font-size:.86rem}
+.mc-l b{font-weight:700}
+
+/* ---- Bandeau de décision : cartes d'indicateurs grises à liseré ---- */
+.decisions{gap:12px;margin-top:14px}
+.dec{background:var(--cl);border:0;border-left:5px solid var(--c);border-radius:4px;padding:13px 14px 14px 15px}
+.dec h3{font:700 .72rem/1.3 var(--f-texte);letter-spacing:.12em;text-transform:uppercase;color:var(--doux)}
+.dec .etat{font:800 1.22rem/1.2 var(--f-num);color:var(--encre);margin:10px 0 3px;letter-spacing:-.01em}
+.dec .quand{color:var(--cf);font-weight:700}
+.dec p{font-size:.82rem}
+.squelette{min-height:128px;border-left-color:var(--trait)!important;background:linear-gradient(100deg,var(--carte) 30%,var(--zebra) 50%,var(--carte) 70%)!important;background-size:250% 100%!important;animation:reflet 1.3s linear infinite}
+@keyframes reflet{from{background-position:120% 0}to{background-position:-120% 0}}
+
+/* ---- Vigilance détaillée ---- */
+.vl{border-radius:4px;border-top:0;border-right:0;border-bottom:0}
+.vl-nom{font:700 .95rem/1.2 var(--f-titre)}
+.vl-val{font:800 1.05rem/1.2 var(--f-num)}
+
+/* ---- Tableaux : en-tête 27201C, lignes alternées, chiffres alignés à droite ---- */
+table{font-variant-numeric:tabular-nums;font-size:.9rem}
+table tr:first-child th{background:var(--ht-noir);color:#fff;font:700 .76rem/1.3 var(--f-texte);letter-spacing:.05em;text-transform:uppercase;padding:9px 8px;border-bottom:0}
+table tr:first-child th:first-child{border-radius:4px 0 0 0}
+table tr:first-child th:last-child{border-radius:0 4px 0 0}
+table tr:nth-child(odd):not(:first-child) td{background:var(--zebra)}
+td{border-bottom-color:var(--trait)}
+tr.gel td:first-child{box-shadow:inset 4px 0 var(--ht-canard)}
+tr.chauffe td:first-child{box-shadow:inset 4px 0 var(--ht-orange)}
+.pastille{border-radius:3px;font-weight:700}
+.p-fort{background:var(--rouge);color:#fff}.p-poss{background:var(--ht-orange);color:#fff}
+
+/* ---- Graphiques : orange, puis 27201C, puis canard, puis gris A9ADB0 ---- */
+svg text{font-family:var(--f-texte)}
+svg .val{font-family:var(--f-num);font-weight:700}
+svg .seuil{stroke:var(--ht-orange)}
+svg .zero{stroke:var(--ht-canard)}
+svg .enveloppe{fill:var(--ht-canard);opacity:.14}
+svg .courbe{stroke:var(--ht-orange);stroke-width:2.6}
+svg .pluie{fill:var(--ht-canard);opacity:.55}
+svg .neige{fill:#7FCFDB}
+svg .evt{fill:var(--ht-orange);opacity:.13}
+svg .attenuee{stroke:var(--ht-noir)}
+svg .r0{fill:var(--ht-gris2);opacity:.6} svg .r1{fill:var(--ht-orange)} svg .r2{fill:var(--rouge)} svg .r3{fill:var(--tempete)}
+svg .gmoy{stroke:var(--ht-noir)}
+svg .sv1{stroke:var(--ht-orange)} svg .sv2{stroke:var(--rouge)} svg .sv3{stroke:var(--tempete)}
+svg .eclair{fill:var(--ht-orange)}
+.legende{font-size:.82rem}
+
+/* ---- Réglages ---- */
+details.reglages{margin-top:30px}
+details.reglages summary{display:flex;align-items:center;gap:10px;font:800 1.05rem var(--f-titre)}
+details.reglages summary::before{content:"";width:18px;height:18px;flex:none;background:var(--ht-orange);clip-path:polygon(0 0,58% 0,100% 50%,58% 100%,0 100%,42% 50%);transition:transform .2s}
+details.reglages[open] summary::before{transform:rotate(90deg)}
+details.reglages summary::marker,details.reglages summary::-webkit-details-marker{display:none;content:""}
+fieldset.gr{border-radius:6px}
+fieldset.gr legend{font:800 .8rem var(--f-texte);letter-spacing:.1em;text-transform:uppercase;color:var(--ht-orange2)}
+
+/* ---- Module clients ---- */
+.barre{margin:24px 0 16px}
+.barre .meta{font-size:.86rem}
+.bandeau{border-radius:4px}
+.bandeau.info{border-color:var(--ht-canard)}
+.bandeau.err{background:#FBEAEA;border-color:var(--rouge)}
+.groupe{border:1px solid var(--trait);border-left:6px solid var(--c);border-radius:6px;padding:16px 18px;box-shadow:0 1px 2px rgba(39,32,28,.05)}
+.g-t h3{font:800 1.08rem var(--f-titre)}
+.site h4{font-family:var(--f-titre);font-weight:700}
+.al{border-radius:4px}
+.al .val{font-family:var(--f-num);font-weight:700}
+.agg{font:700 .64rem/1 var(--f-texte);letter-spacing:.06em;text-transform:uppercase;background:var(--rouge);color:#fff;padding:3px 6px;border-radius:3px}
+.lien{color:var(--ht-orange-f);font-weight:600;text-decoration:none;border-bottom:1px solid currentColor}
+.lien:hover{color:var(--ht-orange)}
+.videC{padding:40px 20px;border-radius:6px;border-style:dashed}
+.videC::before{content:"";display:block;width:34px;height:34px;margin:0 auto 12px;background:var(--ht-orange);clip-path:polygon(0 0,58% 0,100% 50%,58% 100%,0 100%,42% 50%)}
+.videC b{font:800 1.08rem var(--f-titre)}
+.tsites td{background-clip:padding-box}
+
+/* ---- Messages ---- */
+.toasts{position:fixed;right:16px;bottom:16px;z-index:60;display:grid;gap:8px;width:min(420px,calc(100vw - 32px))}
+.toast{background:var(--ht-noir);color:#fff;padding:12px 16px;border-radius:4px;border-left:5px solid var(--ht-orange);box-shadow:0 10px 28px -8px rgba(0,0,0,.35);font-size:.9rem;line-height:1.4;animation:entree .22s ease-out;transition:opacity .3s,transform .3s}
+.toast.ok{border-left-color:var(--vert)}
+.toast.err{border-left-color:var(--rouge)}
+.toast.sort{opacity:0;transform:translateY(6px)}
+@keyframes entree{from{opacity:0;transform:translateY(10px)}}
+
+/* ---- Pied de page de marque, avec le coin orange du gabarit ---- */
+footer#pied{margin-top:30px}
+.pied-ht{position:relative;margin-top:40px;background:var(--panneau);border-top:1px solid var(--trait);overflow:hidden}
+.pied-ht::before{content:"";position:absolute;left:0;bottom:0;width:64px;height:64px;background:var(--ht-orange);clip-path:polygon(0 0,0 100%,100% 100%)}
+.pied-ht .page{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;padding-top:20px;padding-bottom:24px;padding-left:max(16px,calc(50vw - 590px + 16px))}
+.pied-info{margin-left:auto;font-size:.8rem;color:var(--doux)}
+@media(max-width:1260px){.pied-ht .page{padding-left:76px}}
+
+/* ---- Erreur de chargement ---- */
+#erreur{border-left-color:var(--rouge);background:#FBEAEA;border-radius:4px}
+/* ---- Mode sombre : teintes de texte éclaircies sur fonds colorés ---- */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .n-fort{--cf:#FF8A80}:root:not([data-theme="light"]) .n-vig{--cf:#FFA552}:root:not([data-theme="light"]) .n-info{--cf:#4FD3E3}
+  :root:not([data-theme="light"]) #erreur,:root:not([data-theme="light"]) .bandeau.err{background:#3A1818}
+  :root:not([data-theme="light"]) .puce{color:#fff}}
+:root[data-theme="dark"] .n-fort{--cf:#FF8A80}:root[data-theme="dark"] .n-vig{--cf:#FFA552}:root[data-theme="dark"] .n-info{--cf:#4FD3E3}
+/* la pastille garde un fond foncé lisible en mode sombre */
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .n-fort .puce{background:#C62828}:root:not([data-theme="light"]) .n-vig .puce{background:#B85400}:root:not([data-theme="light"]) .n-info .puce{background:#007886}:root:not([data-theme="light"]) .n-ok .puce{background:#23704A}}
+:root[data-theme="dark"] .n-fort .puce{background:#C62828}:root[data-theme="dark"] .n-vig .puce{background:#B85400}:root[data-theme="dark"] .n-info .puce{background:#007886}:root[data-theme="dark"] .n-ok .puce{background:#23704A}
+
+/* ---- Hors ligne et installation ---- */
+#maj[data-etat="hors"]::before{background:var(--ht-gris2);box-shadow:0 0 0 3px rgba(169,173,176,.3)}
+#erreur.hors-ligne{border-left-color:var(--ht-gris2);background:var(--carte)}
+.aide-ios{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.aide-ios[hidden]{display:none}
+
+/* ---- Petits écrans ---- */
+@media(max-width:600px){
+  .baseline{font-size:.6rem;letter-spacing:.1em}
+  .bandeau-marque .baseline{display:none}
+  h1{font-size:1.6rem}
+  .mc-t{font-size:1.15rem}
+  header{padding:14px 0}
+  .onglets button{padding:12px 10px 10px;font-size:.86rem}
+  .onglets{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent);padding-right:24px}
+  .pied-info{margin-left:0}
+}
+
+
+/* =====================================================================
+   VUE D'ENSEMBLE DES SITES – charte Hervé Thermique 2026
+   ===================================================================== */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ico circle{fill:currentColor;stroke:none}
+
+/* Indicateurs */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:4px 0 18px}
+.kpi{display:flex;flex-direction:column;gap:6px;text-align:left;padding:12px 14px 13px;background:var(--carte);border:0;border-left:5px solid var(--c,var(--ht-gris2));border-radius:4px;color:var(--encre);font:inherit}
+button.kpi{cursor:pointer;transition:transform .12s,box-shadow .12s}
+button.kpi:hover{transform:translateY(-1px);box-shadow:0 4px 12px -6px rgba(39,32,28,.35)}
+.kpi .k-l{font:700 .7rem/1.2 var(--f-texte);letter-spacing:.11em;text-transform:uppercase;color:var(--doux)}
+.kpi .k-v{font:800 1.7rem/1 var(--f-num);color:var(--cf,var(--encre))}
+.kpi .k-v small{font-size:.9rem;font-weight:700;color:var(--doux)}
+.kpi.n-ok .k-v{color:var(--encre)}
+
+/* Barre de filtres */
+.filtres{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;padding:12px 14px;margin-bottom:16px;background:var(--panneau);border:1px solid var(--trait);border-radius:6px}
+.filtres[hidden]{display:none}
+.recherche{flex:1 1 240px;position:relative}
+.recherche input{width:100%;padding:8px 12px 8px 34px;border:1px solid #D5D8DA;border-radius:4px;background:var(--fond);font:inherit;color:var(--encre)}
+.recherche::before{content:"";position:absolute;left:12px;top:50%;width:11px;height:11px;margin-top:-7px;border:2px solid var(--doux);border-radius:50%}
+.recherche::after{content:"";position:absolute;left:23px;top:50%;width:6px;height:2px;margin-top:4px;background:var(--doux);transform:rotate(45deg)}
+.segment{display:inline-flex;align-items:center;gap:0;border:1px solid #D5D8DA;border-radius:4px;overflow:hidden}
+.segment .seg-l{padding:0 10px;font-size:.78rem;font-weight:700;color:var(--doux);text-transform:uppercase;letter-spacing:.06em}
+.segment button{border:0;border-left:1px solid #D5D8DA;background:var(--panneau);padding:7px 12px;font:600 .86rem var(--f-texte);color:var(--encre);cursor:pointer}
+.segment button[aria-pressed="true"]{background:var(--ht-orange);color:#fff}
+.segment button:not([aria-pressed="true"]):hover{background:var(--ht-orange-l)}
+.filtres select{padding:7px 10px;border:1px solid #D5D8DA;border-radius:4px;background:var(--panneau);color:var(--encre);font:inherit;font-size:.88rem}
+.bascule{display:inline-flex;align-items:center;gap:7px;font-size:.86rem;color:var(--encre);cursor:pointer}
+.bascule input{width:17px;height:17px;accent-color:var(--ht-orange)}
+
+/* En-têtes de groupe (entité / client) */
+.grp-btn{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;width:100%;border:0;background:none;padding:10px 4px;text-align:left;cursor:pointer;color:var(--encre);font:inherit}
+.grp-btn .chev{width:10px;height:10px;border-right:2.5px solid var(--ht-orange);border-bottom:2.5px solid var(--ht-orange);transform:rotate(-45deg);transition:transform .15s;margin:0 4px}
+.grp-btn[aria-expanded="true"] .chev{transform:rotate(45deg)}
+.g-nom{font:800 1.02rem var(--f-titre)}
+.g-nb{font-size:.82rem;color:var(--doux)}
+.cpt{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:700;color:var(--cf)}
+.cpt i,.lv i{width:9px;height:9px;border-radius:50%;background:var(--c);display:inline-block}
+
+/* Matrice site × phénomène */
+.matrice-env{padding:0;overflow:auto;max-height:calc(100vh - 150px)}
+table.matrice{border-collapse:separate;border-spacing:0;width:100%;font-size:.84rem}
+table.matrice thead th{position:sticky;top:0;z-index:3;background:var(--ht-noir);color:#fff;padding:8px 6px;font:700 .7rem/1.2 var(--f-texte);letter-spacing:.04em;text-transform:uppercase;text-align:center;border-radius:0!important;white-space:nowrap}
+table.matrice thead th.ph .ico{display:block;margin:0 auto 4px;width:20px;height:20px;stroke:#fff}
+table.matrice thead th.ph.actif{background:var(--ht-orange)}
+table.matrice thead th.col-site{text-align:left;left:0;z-index:4;padding-left:14px}
+table.matrice tbody tr th,table.matrice tbody tr td{background:var(--panneau);border-bottom:1px solid var(--trait);padding:0;white-space:nowrap}
+table.matrice tbody tr.lg th{background:var(--carte);color:var(--encre);text-transform:none;letter-spacing:0;font:inherit;padding:0 10px;text-align:left;border-left:5px solid var(--c);position:sticky;left:0}
+table.matrice tbody tr.ls th.col-site{position:sticky;left:0;z-index:2;text-align:left;padding:8px 12px 8px 14px;min-width:210px;max-width:280px;white-space:normal;box-shadow:inset 4px 0 var(--c),1px 0 0 var(--trait)}
+table.matrice tbody tr.ls.n-ok th.col-site,table.matrice tbody tr.ls.n-info th.col-site{box-shadow:inset 4px 0 transparent,1px 0 0 var(--trait)}
+.nom-site{display:block;border:0;background:none;padding:0;font:700 .92rem/1.25 var(--f-titre);color:var(--encre);text-align:left;cursor:pointer}
+.nom-site:hover{color:var(--ht-orange-f);text-decoration:underline}
+.sous-site{display:block;margin-top:2px;font-size:.76rem;color:var(--doux);font-weight:500}
+table.matrice tbody tr td.c{min-width:76px;text-align:center;padding:6px 4px;border-left:1px solid var(--trait);vertical-align:middle}
+table.matrice tbody tr td.c.n-vig,table.matrice tbody tr td.c.n-fort,table.matrice tbody tr td.c.n-info{background:var(--cl);box-shadow:inset 0 -3px 0 var(--c)}
+table.matrice tbody tr td.c.n-fort{background:var(--rouge);box-shadow:none}
+table.matrice tbody tr td.c.n-fort .cv,table.matrice tbody tr td.c.n-fort .cq{color:#fff}
+table.matrice tbody tr td.c.vide{color:var(--ht-gris2);font-weight:700}
+table.matrice tbody tr td.c.ns{background-image:repeating-linear-gradient(135deg,transparent 0 6px,rgba(107,110,112,.13) 6px 8px)}
+table.matrice tbody tr td.c.ns .cv{opacity:.8}
+table.matrice tbody tr td.c.ns.n-fort{background-color:#FBEAEA;box-shadow:inset 0 -3px 0 var(--rouge)}
+table.matrice tbody tr td.c.ns.n-fort .cv{color:var(--cf)}
+table.matrice tbody tr td.c.ns.n-fort .cq{color:var(--doux)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) table.matrice tbody tr td.c.ns.n-fort{background-color:#3A1818}}
+.cv{display:block;font:800 .86rem/1.15 var(--f-num);color:var(--cf)}
+.cq{display:block;margin-top:2px;font-size:.7rem;color:var(--doux);font-weight:600}
+td.c-env{text-align:center;padding:6px 10px!important;border-left:1px solid var(--trait)}
+table.matrice tbody tr.ls:hover th,table.matrice tbody tr.ls:hover td.vide,table.matrice tbody tr.ls:hover td.c-env{background:var(--zebra)}
+.tag{display:inline-block;padding:3px 8px;border-radius:3px;font:700 .68rem/1.3 var(--f-texte);letter-spacing:.04em;text-transform:uppercase;background:var(--carte);color:var(--doux);white-space:nowrap}
+.tag.auto{background:var(--ht-canard);color:#fff}
+
+/* Cartes (mobile ou au choix) */
+.g-cartes{margin-bottom:18px}
+.g-cartes>.grp-btn{border-bottom:2px solid var(--c);margin-bottom:10px}
+.cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.carte-site{display:flex;flex-direction:column;background:var(--panneau);border:1px solid var(--trait);border-top:5px solid var(--c);border-radius:6px;box-shadow:0 1px 2px rgba(39,32,28,.05)}
+.carte-site.n-ok,.carte-site.n-info{border-top-color:var(--vert)}
+.carte-site header{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:12px 14px 8px}
+.carte-site .nom-site{font-size:1rem}
+.cs-l{list-style:none;margin:0;padding:0 14px;display:grid;gap:5px}
+.cs-l li{display:grid;grid-template-columns:22px minmax(0,1fr) auto;grid-template-areas:"i n v" "i q q";gap:0 8px;align-items:center;padding:6px 8px;background:var(--cl);border-left:4px solid var(--c);border-radius:3px}
+.cs-l li.n-fort{background:#FBEAEA}
+.cs-l li.ns{background-image:repeating-linear-gradient(135deg,transparent 0 6px,rgba(107,110,112,.12) 6px 8px)}
+.cs-ico{grid-area:i;color:var(--cf)}
+.cs-l b{grid-area:n;font-size:.86rem}
+.cs-v{grid-area:v;font:800 .88rem var(--f-num);color:var(--cf)}
+.cs-q{grid-area:q;font-size:.74rem;color:var(--doux)}
+.cs-ras{margin:0 14px;padding:8px 10px;background:var(--ok-l);border-radius:3px;color:#23704A;font-size:.86rem;font-weight:600}
+.carte-site footer{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding:12px 14px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cs-l li.n-fort{background:#3A1818}:root:not([data-theme="light"]) .cs-ras{color:#3FAE72}}
+:root[data-theme="dark"] .cs-l li.n-fort{background:#3A1818}
+
+/* Légende */
+.legende-vue{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:12px}
+.lv{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--encre)}
+.ns-l i{border-radius:2px;background:repeating-linear-gradient(135deg,var(--carte) 0 3px,var(--ht-gris2) 3px 4px)}
+.videC-act{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+
+/* Sélecteur de site du tableau de bord */
+.selecteur{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:20px;padding:10px 14px;background:var(--panneau);border:1px solid var(--trait);border-left:5px solid var(--ht-orange);border-radius:6px}
+.selecteur[hidden]{display:none}
+.selecteur label{font:700 .74rem var(--f-texte);letter-spacing:.11em;text-transform:uppercase;color:var(--ht-orange2)}
+.sel-l{display:flex;gap:6px;flex:1 1 320px;min-width:0}
+.sel-l select{flex:1;min-width:0;padding:8px 10px;border:1px solid #D5D8DA;border-radius:4px;background:var(--panneau);color:var(--encre);font:600 .95rem var(--f-texte)}
+.ico-btn{padding:6px 12px;font-size:1.1rem;line-height:1}
+#pilote{margin-top:10px}
+
+/* Petits écrans */
+@media(max-width:760px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .kpi .k-v{font-size:1.4rem}
+  .filtres{padding:10px}
+  .segment .seg-l{display:none}
+  .matrice-env{max-height:none}
+}
+@media print{
+  .filtres,.selecteur,.videC-act{display:none!important}
+  .matrice-env{max-height:none;overflow:visible}
+  table.matrice thead th{position:static}
+}
+
+/* ---- Impression : la page devient une note de synthèse ---- */
+@media print{
+  body{background:#fff;font-size:11pt}
+  .nav-onglets,.outils,details.reglages,.barre button,.g-actions,.toasts,details.msg,.lien,#btnRetour{display:none!important}
+  [data-panneau][hidden]{display:none!important}
+  .bloc,.dec,.groupe,.message-cle,section{break-inside:avoid}
+  .decisions{grid-template-columns:repeat(5,1fr);overflow:visible}
+  details.depli>.bloc{display:block}
+  .pied-ht{margin-top:16px}
+  *{box-shadow:none!important}
+}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="entete">
+  <div class="bandeau-marque"><div class="page">
+    <span class="logo-ht"><span class="fleche-ht" aria-hidden="true"></span><span class="nom-ht">Hervé<b>Thermique</b></span></span>
+    <span class="baseline">Une gestion durable de l'énergie</span>
+  </div></div>
+  <div class="page">
+  <header>
+    <div class="titres">
+      <p class="rubrique">Exploitation / Alertes météo</p>
+      <h1>Alerte météo exploitation</h1>
+      <p class="sous" id="sousTitre">Orléans (45) · prévisions multi-modèles 7 jours</p>
+    </div>
+    <div class="outils">
+      <span id="maj" data-etat="charge">Chargement…</span>
+      <button class="btn" id="btnInstaller" type="button" hidden>Installer l'application</button>
+      <button class="btn prim" id="btnMaj" type="button">Actualiser</button>
+      <a class="btn lienVig" href="https://vigilance.meteofrance.fr/fr/loiret" target="_blank" rel="noopener">Vigilance Météo-France</a>
+    </div>
+  </header>
+  </div>
+</div>
+<div class="nav-onglets"><div class="page">
+  <nav class="onglets" role="tablist" aria-label="Vues">
+    <button role="tab" type="button" aria-selected="false" data-onglet="vue">Vue des sites</button>
+    <button role="tab" type="button" aria-selected="true" data-onglet="tdb">Tableau de bord</button>
+    <button role="tab" type="button" aria-selected="false" data-onglet="attente">Alertes clients <span class="compte" id="nbAttente"></span></button>
+    <button role="tab" type="button" aria-selected="false" data-onglet="traitees">Traitées (10 j)</button>
+    <button role="tab" type="button" aria-selected="false" data-onglet="sites">Fichier clients</button>
+  </nav>
+</div></div>
+<div class="page" id="o-vue" data-panneau hidden>
+  <div class="barre"><span class="meta" id="metaVue"></span>
+    <button class="btn" type="button" id="btnBilan" title="Synthèse de tous les sites, par entité, à envoyer à l'équipe">Point météo du jour (.eml)</button>
+    <button class="btn prim" type="button" data-analyser>Analyser maintenant</button></div>
+  <div id="bandeauxVue"></div>
+  <div class="kpis" id="kpisVue"></div>
+  <div class="filtres" id="filtresVue" hidden>
+    <label class="recherche"><span class="sr">Rechercher</span><input type="search" id="fRecherche" placeholder="Rechercher un site, un client, une ville…" autocomplete="off"></label>
+    <div class="segment" role="group" aria-label="Regrouper par"><span class="seg-l">Regrouper</span><button type="button" data-grp="entite">Entité</button><button type="button" data-grp="client">Client</button><button type="button" data-grp="aucun">Aucun</button></div>
+    <select id="fNiveau" aria-label="Niveau"><option value="0">Tous les niveaux</option><option value="2">À surveiller et plus</option><option value="3">Risque fort seulement</option></select>
+    <select id="fPhen" aria-label="Phénomène"><option value="">Tous les phénomènes</option><option value="chauffage">Chauffage</option><option value="pluie">Pluie</option><option value="neige">Neige</option><option value="verglas">Verglas</option><option value="froid">Gel / grand froid</option><option value="vent">Vent</option><option value="orage">Orage</option><option value="grele">Grêle</option></select>
+    <label class="bascule"><input type="checkbox" id="fSouscrits"> Souscrits par le client</label>
+    <div class="segment" role="group" aria-label="Affichage"><button type="button" data-aff="matrice">Tableau</button><button type="button" data-aff="cartes">Cartes</button></div>
+  </div>
+  <section id="listeVue" aria-live="polite"></section>
+</div>
+
+<div class="page" id="o-tdb" data-panneau>
+  <div class="selecteur" id="selecteur" hidden>
+    <label for="selSite">Site affiché</label>
+    <div class="sel-l"><button class="btn ico-btn" type="button" id="selPrec" aria-label="Site précédent" title="Site précédent">‹</button><select id="selSite"></select><button class="btn ico-btn" type="button" id="selSuiv" aria-label="Site suivant" title="Site suivant">›</button></div>
+  </div>
+  <div id="pilote" class="bandeau info" hidden></div>
+  <div id="erreur" role="alert"></div>
+  <div class="bandeau info aide-ios" id="aideIos" hidden><span>Pour installer l'application sur l'iPhone : touchez <b>Partager</b> (carré avec une flèche), puis <b>Sur l'écran d'accueil</b>.</span> <button class="lien" type="button" id="fermerIos">Compris</button></div>
+  <div class="message-cle" id="messageCle" hidden></div>
+
+  <section aria-label="Décisions">
+    <div class="decisions" id="decisions"></div>
+  </section>
+
+  <section>
+    <details class="depli" id="vigiDetails">
+      <summary><h2>Vigilance détaillée</h2><span class="resume" id="vigiResume"></span><span class="fleche" aria-hidden="true"></span></summary>
+      <div class="bloc" id="evenements"></div>
+    </details>
+  </section>
+
+    <section>
+      <h2>Températures sur 7 jours</h2>
+      <div class="bloc"><div class="defil" id="graph7"></div>
+        <div class="legende"><span><i style="background:linear-gradient(90deg,var(--froid),var(--chaud))"></i>Tmin → Tmax</span>
+          <span><i style="background:var(--encre);height:8px;width:8px;border-radius:50%"></i>Tmoy</span>
+          <span><i style="border-top:2px dashed var(--chaud)"></i>Seuil de relance</span>
+          <span><i style="border-top:2px dotted var(--froid)"></i>0 °C</span></div>
+      </div>
+    </section>
+
+  <section>
+    <h2>Heure par heure – prochaines 72 h</h2>
+    <div class="bloc"><div class="defil" id="graph72"></div>
+      <div class="legende"><span><i style="background:var(--ht-orange)"></i>T moyenne des modèles</span>
+        <span><i style="background:var(--ht-ciel);opacity:.3;height:10px"></i>Écart entre modèles</span>
+        <span><i style="background:var(--froid);opacity:.55;height:10px;width:8px"></i>Pluie (mm/h)</span>
+        <span><i style="background:var(--gel);height:10px;width:8px"></i>Neige (cm/h)</span>
+        <span><i style="background:var(--vig);opacity:.35;height:10px"></i>Risque hivernal</span>
+        <span><i style="border-top:2px dashed var(--encre)"></i>T extérieure atténuée (inertie)</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Vent et orages – prochaines 72 h</h2>
+    <div class="bloc"><div class="defil" id="graphVent"></div>
+      <div class="legende"><span><i style="background:var(--doux);opacity:.4;height:10px;width:8px"></i>Rafale max des modèles</span>
+        <span><i style="background:var(--encre)"></i>Rafale moyenne des modèles</span>
+        <span><i style="background:var(--vig);height:10px;width:8px"></i>≥ seuil travaux en hauteur</span>
+        <span><i style="background:var(--rouge);height:10px;width:8px"></i>≥ seuil vent fort</span>
+        <span><i style="background:var(--tempete);height:10px;width:8px"></i>≥ seuil tempête</span>
+        <span>⚡ Orage prévu par le nombre minimum de modèles</span></div>
+    </div>
+  </section>
+
+    <section>
+      <h2>Prévisions journalières</h2>
+      <div class="bloc defil" id="tableau"></div>
+    </section>
+
+  <details class="reglages bloc">
+    <summary>Réglages du site et des seuils</summary>
+    <fieldset class="gr"><legend>Localisation par code postal</legend>
+    <form class="cp" id="cpForm" autocomplete="off">
+      <label for="cpInput" class="sr">Code postal</label>
+      <input id="cpInput" inputmode="numeric" maxlength="5" pattern="[0-9]{5}" placeholder="Code postal">
+      <select id="cpCommunes" hidden aria-label="Commune"></select>
+      <button class="btn prim" type="submit">Localiser</button>
+      <p id="cpMsg" role="status" style="margin:4px 0 0"></p>
+    </form>
+    </fieldset>
+    <form id="form" onsubmit="return false">
+      <fieldset class="gr"><legend>Site</legend><div class="champs">
+        <label class="l2"><span class="lib" title="Nom du site">Nom du site</span><span class="saisie"><input name="nom" type="text"></span></label>
+        <label><span class="lib" title="Latitude">Latitude</span><span class="saisie"><input name="lat" type="number" step="0.0001"><span class="u">°</span></span></label>
+        <label><span class="lib" title="Longitude">Longitude</span><span class="saisie"><input name="lon" type="number" step="0.0001"><span class="u">°</span></span></label>
+      </div></fieldset>
+
+      <fieldset class="gr"><legend>Chauffage</legend><div class="champs">
+        <label class="l2"><span class="lib">Méthode de décision</span><span class="saisie"><select name="methode"><option value="tmoy">Tmoy journalière sur N jours (agent mail)</option><option value="attenuee">Température extérieure atténuée (inertie)</option></select></span></label>
+        <label><span class="lib" title="Nombre de jours consécutifs pour la règle Tmoy">Jours consécutifs</span><span class="saisie"><input name="jours" type="number" min="1" max="5"><span class="u">j</span></span></label>
+        <label><span class="lib" title="Constante de temps du bâtiment (méthode atténuée)">Constante de temps τ</span><span class="saisie"><input name="tau" type="number" min="5" max="80" step="1"><span class="u">h</span></span></label>
+        <label><span class="lib" title="Seuil de relance (Tmoy ou T atténuée)">Seuil de relance</span><span class="saisie"><input name="seuilRelance" type="number" step="0.5"><span class="u">°C</span></span></label>
+        <label><span class="lib" title="Seuil d'arrêt (Tmoy ou T atténuée)">Seuil d'arrêt</span><span class="saisie"><input name="seuilArret" type="number" step="0.5"><span class="u">°C</span></span></label>
+        <label><span class="lib" title="Matinée froide (Tmin)">Matinée froide (Tmin)</span><span class="saisie"><input name="tminMatin" type="number" step="0.5"><span class="u">°C</span></span></label>
+        <span aria-hidden="true"></span>
+        <label><span class="lib" title="Période de relance, format MM-JJ à MM-JJ">Période de relance</span><span class="saisie"><input name="perRelance" type="text" placeholder="MM-JJ à MM-JJ"></span></label>
+        <label><span class="lib" title="Période d'arrêt, format MM-JJ à MM-JJ">Période d'arrêt</span><span class="saisie"><input name="perArret" type="text" placeholder="MM-JJ à MM-JJ"></span></label>
+        <label class="l2"><span class="lib">Calcul des DJU</span><span class="saisie"><select name="methodeDju"><option value="costic">COSTIC (professionnels de l'énergie)</option><option value="meteo">Météo : (Tmin + Tmax) / 2</option></select></span></label>
+      </div>
+      <p class="aide">τ indicatif (valeurs Siemens, fonction ECO) : 10 h construction légère, 25 h moyenne, 50 h lourde.</p></fieldset>
+
+      <fieldset class="gr"><legend>Alertes météo</legend><div class="champs">
+        <label><span class="lib" title="Horizon d'alerte">Horizon d'alerte</span><span class="saisie"><input name="horizon" type="number" step="12"><span class="u">h</span></span></label>
+        <label><span class="lib" title="Nombre de modèles minimum pour alerter">Modèles minimum</span><span class="saisie"><input name="nbMin" type="number" min="1" max="4"><span class="u">/ 4</span></span></label>
+        <label><span class="lib" title="Grand froid">Grand froid</span><span class="saisie"><input name="grandFroid" type="number" step="0.5"><span class="u">°C</span></span></label>
+        <label><span class="lib" title="Instabilité orageuse (CAPE)">Instabilité orageuse (CAPE)</span><span class="saisie"><input name="capeSeuil" type="number" step="100"><span class="u">J/kg</span></span></label>
+        <label><span class="lib" title="Rafales – travaux en hauteur">Rafales – travaux en hauteur</span><span class="saisie"><input name="ventTravaux" type="number" step="1"><span class="u">km/h</span></span></label>
+        <label><span class="lib" title="Rafales – vent fort">Rafales – vent fort</span><span class="saisie"><input name="ventFort" type="number" step="1"><span class="u">km/h</span></span></label>
+        <label><span class="lib" title="Rafales – tempête">Rafales – tempête</span><span class="saisie"><input name="ventTempete" type="number" step="1"><span class="u">km/h</span></span></label>
+        <span aria-hidden="true"></span>
+        <label><span class="lib" title="Pluie – cumul 24 h">Pluie – cumul 24 h</span><span class="saisie"><input name="pluie24" type="number" step="1"><span class="u">mm</span></span></label>
+        <label><span class="lib" title="Pluie – intensité">Pluie – intensité</span><span class="saisie"><input name="pluieH" type="number" step="1"><span class="u">mm/h</span></span></label>
+      </div>
+      <p class="aide">Les seuils de rafales s'appliquent au maximum horaire prévu à 10 m. 45 km/h : limite de conception des PEMP extérieures (NF EN 280-1). 90 km/h : définition de la tempête sur terre par Météo-France. Les seuils « vent fort » et pluie sont des réglages internes, sans lien avec les seuils de vigilance Météo-France, définis localement.</p></fieldset>
+    </form>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn prim" id="btnSave" type="button">Enregistrer et recalculer</button>
+      <button class="btn" id="btnReset" type="button">Revenir aux valeurs par défaut</button>
+      <button class="btn" id="btnDemo" type="button">Afficher des données de démonstration</button>
+    </div>
+  </details>
+
+  <footer id="pied"></footer>
+</div>
+
+<div class="page" id="o-attente" data-panneau hidden>
+  <div class="barre"><span class="meta" id="metaClients"></span><button class="btn prim" type="button" data-analyser>Analyser maintenant</button></div>
+  <div id="bandeauxClients"></div>
+  <section id="listeAttente" aria-live="polite"></section>
+</div>
+
+<div class="page" id="o-traitees" data-panneau hidden>
+  <div class="barre"><span class="meta">Mails préparés et alertes écartées ces 10 derniers jours.</span><button class="btn" type="button" id="btnJournal">Exporter le journal des envois (CSV)</button></div>
+  <section id="listeTraitees"></section>
+</div>
+
+<div class="page" id="o-sites" data-panneau hidden>
+  <div class="barre"><span class="meta" id="metaFichier"></span>
+    <button class="btn prim" type="button" id="btnImport">Importer le fichier clients (.xlsx)</button>
+    <button class="btn" type="button" id="btnRelire" hidden>Relire le fichier</button>
+    <button class="btn" type="button" data-analyser>Analyser maintenant</button>
+    <button class="btn" type="button" id="btnExemple">Charger les sites d'exemple</button>
+    <button class="btn" type="button" id="btnNotif" hidden>Activer les notifications</button>
+    <input type="file" id="fichierClients" accept=".xlsx,.xlsm" hidden></div>
+  <div id="bandeauxSites"></div>
+  <section id="listeSites"></section>
+  <p class="aide">Fichier clients : onglet « Sites » (une ligne par site : adresse ou coordonnées, destinataires, phénomènes à « Oui », niveau minimum, actif) et onglet « Réglages » (seuils communs, intervalle d'analyse, textes du mail). Les adresses sont géocodées par la Géoplateforme IGN. Sous Edge ou Chrome, le fichier est relu à chaque analyse ; sinon, réimportez-le après modification. Les alertes et le journal sont conservés dans ce navigateur, sur ce poste. L'analyse automatique ne tourne que tant que la page est ouverte.</p>
+</div>
+
+<footer class="pied-ht"><div class="page">
+  <span class="logo-ht"><span class="fleche-ht" aria-hidden="true"></span><span class="nom-ht">Hervé<b>Thermique</b></span></span>
+  <span class="baseline">Une gestion durable de l'énergie</span>
+  <span class="pied-info">Outil interne d'exploitation · prévisions indicatives</span>
+</div></footer>
+<div class="toasts" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const MODELES = {meteofrance_seamless:"Météo-France AROME/ARPEGE", ecmwf_ifs025:"ECMWF IFS", icon_seamless:"DWD ICON", gfs_seamless:"NOAA GFS"};
+const VARS = ["temperature_2m","dew_point_2m","precipitation","snowfall","weather_code","soil_temperature_0cm","wind_speed_10m","wind_gusts_10m","cape"];
+const VERGLACANT = new Set([56,57,66,67]), NEIGE = new Set([71,73,75,77,85,86]);
+const ORAGE = new Set([95,96,97,99]), GRELE = new Set([96,99]);
+const DEF = {nom:"Orléans (45)", lat:47.9029, lon:1.9093, cp:"45000", dep:"Loiret", seuilRelance:15, jours:3, tminMatin:6, seuilArret:17,
+  perRelance:"09-01 à 11-30", perArret:"04-01 à 06-15", grandFroid:-5, horizon:96, nbMin:1, neigeCmH:0.1, regelMm:0.5,
+  methode:"tmoy", tau:25, methodeDju:"costic", pluie24:20, pluieH:10, ventTravaux:45, ventFort:70, ventTempete:90, capeSeuil:1000};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const f1 = x => x===null || x===undefined || isNaN(x) ? "–" : (Math.round(x*10)/10).toLocaleString("fr-FR",{minimumFractionDigits:1,maximumFractionDigits:1});
+const JOURS = ["dim.","lun.","mar.","mer.","jeu.","ven.","sam."];
+const fDate = d => { const x = new Date(d+"T12:00"); return `${JOURS[x.getDay()]} ${String(x.getDate()).padStart(2,"0")}/${String(x.getMonth()+1).padStart(2,"0")}`; };
+const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+
+function lireStock(k, def){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch(e){ return def; } }
+function ecrireStock(k, v){ if(((typeof PILOTE !== "undefined" && PILOTE) || (typeof siteClient !== "undefined" && siteClient)) && k === "meteo-cvc-cfg") return; try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+/* Ouverture depuis l'application Windows : site et seuils passés dans l'URL, sans écraser les réglages locaux */
+const QP = new URLSearchParams(location.search), PILOTE = QP.has("lat") && QP.has("lon");
+let cfg = Object.assign({}, DEF, lireStock("meteo-cvc-cfg", {}));
+if(PILOTE){ let c = {}; try { c = JSON.parse(QP.get("cfg") || "{}"); } catch(e){}
+  cfg = Object.assign({}, DEF, c, {nom:QP.get("nom") || "Site", lat:+QP.get("lat"), lon:+QP.get("lon"), dep:QP.get("dep") || "", cp:""}); }
+let dernieres = null, modeDemo = false, siteClient = null;
+
+/* ---------- données ---------- */
+async function charger(){
+  const p = new URLSearchParams({latitude:cfg.lat, longitude:cfg.lon, hourly:VARS.join(","),
+    models:Object.keys(MODELES).join(","), timezone:"Europe/Paris", forecast_days:7, past_days:5});
+  const r = await fetch("https://api.open-meteo.com/v1/forecast?"+p);
+  if(!r.ok) throw new Error("Open-Meteo a répondu "+r.status);
+  const h = (await r.json()).hourly, series = versSeries(h);
+  ecrireStock("meteo-cvc-prev", {t:Date.now(), lat:cfg.lat, lon:cfg.lon, h});
+  return series;
+}
+function versSeries(h){
+  const series = {};
+  for(const m of Object.keys(MODELES)){
+    const s = {time:h.time};
+    VARS.forEach(v => s[v] = h[v+"_"+m] || h.time.map(()=>null));
+    if(s.temperature_2m.some(x => x !== null)) series[m] = s;
+  }
+  if(!Object.keys(series).length) throw new Error("Aucun modèle n'a renvoyé de données");
+  return series;
+}
+function demo(v = 0){
+  const d0 = new Date(); d0.setHours(0,0,0,0); const series = {};
+  const prof = v === 0 ? 1 : v % 4;   // 1 : neige + coup de vent + orage · 2 : neige seule · 3 : temps calme · 0 : coup de vent + orage
+  Object.keys(MODELES).forEach((m,k) => {
+    let g = k*97+13+v*31; const rnd = () => ((g = (g*16807)%2147483647)/2147483647);
+    const s = {time:[]}; VARS.forEach(v => s[v] = []);
+    for(let i=0;i<168;i++){
+      const day = Math.floor(i/24), hr = i%24, t = new Date(d0.getTime()+i*3600e3);
+      s.time.push(isoLocal(t)+"T"+String(hr).padStart(2,"0")+":00");
+      const T = 11 + (v%3)*1.2 + (prof===3 ? 6 : prof===0 ? 3 : 0) - 4.2*day + (rnd()-.5)*1.6 + 4*Math.sin((hr-9)/24*2*Math.PI);
+      let pr=0, sn=0, code=3, gust = 18 + 8*Math.sin((hr-6)/24*2*Math.PI) + rnd()*8, cape = 40 + rnd()*60;
+      if(day===2 && hr>=2 && hr<=8 && (prof===1 || prof===2)){ pr=1; if(T<=1){sn=.7;code=73;} else code=61; }
+      if(day===2 && hr>=15 && hr<=19){ pr=.8; code=61; }
+      if(day===1 && hr>=11 && hr<=17 && prof!==2){ gust = (prof===3 ? 22 : 48) + (hr-11)*6 - Math.abs(hr-15)*4 + rnd()*10 - k*3; }
+      if(day===1 && hr>=18 && hr<=21 && (prof===1 || prof===0)){ cape = 1100 + rnd()*700; pr = 3.5; if(k!==1) code = (k===2 && hr===19) ? 96 : 95; gust = Math.max(gust, 62 + rnd()*12); }
+      s.temperature_2m.push(+T.toFixed(1)); s.dew_point_2m.push(+(T-.3-rnd()*2.5).toFixed(1));
+      s.precipitation.push(pr); s.snowfall.push(sn); s.weather_code.push(code); s.soil_temperature_0cm.push(+(T+1).toFixed(1));
+      s.wind_gusts_10m.push(+gust.toFixed(0)); s.wind_speed_10m.push(+(gust/1.5).toFixed(0)); s.cape.push(+cape.toFixed(0));
+    }
+    series[m] = s;
+  });
+  return series;
+}
+
+/* ---------- analyse (mêmes règles que l'agent mail) ---------- */
+function parJour(s){
+  const j = {};
+  s.time.forEach((t,i) => { const T = s.temperature_2m[i]; if(T===null) return;
+    const d = j[t.slice(0,10)] ||= {T:[],pr:0,sn:0,g:[],orage:false};
+    d.T.push(T); d.pr += s.precipitation[i]||0; d.sn += s.snowfall[i]||0;
+    const g = s.wind_gusts_10m ? s.wind_gusts_10m[i] : null; if(g!==null && g!==undefined) d.g.push(g);
+    if(ORAGE.has(s.weather_code[i])) d.orage = true; });
+  const out = {};
+  for(const [d,v] of Object.entries(j)) if(v.T.length>=20)
+    out[d] = {tmin:Math.min(...v.T), tmax:Math.max(...v.T), tmoy:v.T.reduce((a,b)=>a+b,0)/v.T.length, pr:v.pr, sn:v.sn,
+      gmax:v.g.length ? Math.max(...v.g) : null, orage:v.orage};
+  return out;
+}
+function synthese(series){
+  const pj = Object.values(series).map(parJour);
+  const dates = [...new Set(pj.flatMap(o => Object.keys(o)))].sort();
+  return dates.map(d => {
+    const v = pj.filter(o => o[d]).map(o => o[d]); const moy = k => v.reduce((a,x)=>a+x[k],0)/v.length;
+    const tmin = moy("tmin"), tmax = moy("tmax");
+    const gs = v.map(x=>x.gmax).filter(x=>x!==null);
+    return {date:d, n:v.length, tmin, tmax, tmoy:moy("tmoy"), dju:djuJour(tmin,tmax), pr:moy("pr"),
+      sn:Math.max(...v.map(x=>x.sn)), tmoys:v.map(x=>x.tmoy), gmax:gs.length ? gs.reduce((a,b)=>a+b,0)/gs.length : null,
+      orage:v.filter(x=>x.orage).length};
+  });
+}
+/* DJU base 18. COSTIC (référence CCTG exploitation) : 0 si Tmin >= 18 ; 18 - (Tmin+Tmax)/2 si Tmax <= 18 ;
+   sinon a·b·(0,08 + 0,42·b) avec a = Tmax - Tmin et b = (18 - Tmin)/a. Météo : max(0 ; 18 - (Tmin+Tmax)/2). */
+function djuJour(tmin, tmax, S = 18){
+  if(cfg.methodeDju !== "costic") return Math.max(0, S-(tmin+tmax)/2);
+  if(tmin >= S) return 0;
+  if(tmax <= S) return S-(tmin+tmax)/2;
+  const a = tmax-tmin, b = (S-tmin)/a; return a*b*(0.08+0.42*b);
+}
+function periode(txt){ const m = String(txt).match(/(\d\d-\d\d).*?(\d\d-\d\d)/); return m ? [m[1],m[2]] : ["01-01","12-31"]; }
+/* Température extérieure atténuée (TAD) et mélangée (TAM), principe de la fonction ECO Siemens :
+   TAD = double filtrage du 1er ordre de la température extérieure par la constante de temps du bâtiment ;
+   TAM = moyenne de la température mesurée et de la température filtrée une fois. */
+function attenuee(series){
+  const a = 1 - Math.exp(-1/Math.max(1, +cfg.tau)), out = {};
+  for(const [m,s] of Object.entries(series)){
+    let y1 = null, y2 = null; const tad = [], tam = [];
+    s.temperature_2m.forEach(T => {
+      if(T === null){ tad.push(null); tam.push(null); return; }
+      if(y1 === null){ y1 = T; y2 = T; }
+      y1 += a*(T-y1); y2 += a*(y1-y2);
+      tad.push(y2); tam.push((T+y1)/2);
+    });
+    out[m] = {tad, tam};
+  }
+  return out;
+}
+const moyenne = v => v.length ? v.reduce((a,b)=>a+b,0)/v.length : null;
+const tadMoy = (att, i) => moyenne(Object.values(att).map(o=>o.tad[i]).filter(x=>x!==null));
+function tadParJour(series, att){
+  const ref = Object.values(series)[0], j = {};
+  ref.time.forEach((t,i) => { const v = tadMoy(att,i); if(v!==null) (j[t.slice(0,10)] ||= []).push(v); });
+  const out = {}; for(const [d,v] of Object.entries(j)) out[d] = moyenne(v); return out;
+}
+function chauffage(table, auj, series, att, now){
+  const md = auj.slice(5), dans = p => p[0] <= md && md <= p[1];
+  const fut = table.filter(j => j.date >= auj), n = +cfg.jours, res = [];
+  const cherche = (cond, type) => {
+    for(let i=0;i+n<=fut.length;i++){ const b = fut.slice(i,i+n);
+      if(b.every(j => cond(j.tmoy))){ res.push({type, debut:b[0].date,
+        accord:Math.min(...b.map(j => j.tmoys.filter(cond).length/j.tmoys.length))}); return true; } }
+    return false; };
+  const chercheAtt = (cond, type) => {
+    const ref = Object.values(series)[0], t0 = new Date(now); t0.setMinutes(0,0,0);
+    for(let i=0;i<ref.time.length;i++){
+      if(new Date(ref.time[i]) < t0) continue;
+      const v = Object.values(att).map(o=>o.tad[i]).filter(x=>x!==null); if(!v.length) continue;
+      const m = moyenne(v);
+      if(cond(m)){ res.push({type, debut:ref.time[i].slice(0,10), heure:ref.time[i].slice(11,16), tad:m,
+        accord:v.filter(cond).length/v.length}); return true; }
+    }
+    return false; };
+  const c = cfg.methode === "attenuee" ? chercheAtt : cherche;
+  const pR = periode(cfg.perRelance), pA = periode(cfg.perArret);
+  if(dans(pR) && !c(t => t < +cfg.seuilRelance, "relance")){
+    const f = fut.find(j => j.tmin < +cfg.tminMatin); if(f) res.push({type:"matin", debut:f.date, tmin:f.tmin}); }
+  if(dans(pA)) c(t => t > +cfg.seuilArret, "arret");
+  return {res, horsPeriode: !dans(pR) && !dans(pA)};
+}
+function hivernal(series, now){
+  const fin = new Date(now.getTime()+cfg.horizon*3600e3), deb = new Date(now.getTime()-3600e3), ev = {};
+  for(const [m,s] of Object.entries(series)){
+    const hist = [];
+    s.time.forEach((t,i) => {
+      const ts = new Date(t), T = s.temperature_2m[i], pr = s.precipitation[i]||0, sn = s.snowfall[i]||0,
+        code = s.weather_code[i], td = s.dew_point_2m[i], sol = s.soil_temperature_0cm[i];
+      hist.push(pr);
+      if(T===null || ts<deb || ts>fin) return;
+      const pr6 = hist.slice(-7,-1).reduce((a,b)=>a+b,0), solFroid = (sol!==null && sol<=.5) || T<=.5, det = [];
+      if(sn >= cfg.neigeCmH || NEIGE.has(code)) det.push("Neige");
+      if(VERGLACANT.has(code)) det.push("Pluie / bruine verglaçante");
+      else if(pr>=.1 && sn===0 && solFroid && T<=1.5) det.push("Pluie sur sol gelé");
+      if(T<=0 && pr<.1 && pr6>=cfg.regelMm) det.push("Regel des surfaces mouillées");
+      if(T<=+cfg.grandFroid) det.push("Grand froid");
+      det.forEach(ph => { const k = t.slice(0,10)+"|"+ph;
+        const e = ev[k] ||= {date:t.slice(0,10), ph, modeles:new Set(), debut:t, fin:t, tmin:T, neige:{}};
+        e.modeles.add(m); if(t<e.debut) e.debut=t; if(t>e.fin) e.fin=t; e.tmin = Math.min(e.tmin,T);
+        e.neige[m] = (e.neige[m]||0)+sn; });
+    });
+  }
+  const nb = Object.keys(series).length;
+  return Object.values(ev).map(e => { const neigeMax = Math.max(0,...Object.values(e.neige));
+      return Object.assign(e, {cat:"hiver", accord:e.modeles.size/nb, fort:e.modeles.size/nb >= 2/3, neigeMax,
+        valeur:`Tmin ${f1(e.tmin)} °C` + (e.ph==="Neige" ? ` · ${f1(neigeMax)} cm` : "")}); })
+    .filter(e => e.modeles.size >= +cfg.nbMin).sort((a,b) => a.debut.localeCompare(b.debut));
+}
+
+/* Vent et orages : rafales horaires (max de l'heure précédente) et codes WMO 95-99 / CAPE, par modèle. */
+function ventOrage(series, now){
+  const fin = new Date(now.getTime()+cfg.horizon*3600e3), deb = new Date(now.getTime()-3600e3), nb = Object.keys(series).length;
+  const jours = {}, nbMin = +cfg.nbMin;
+  const note = (o, m, t, val) => { const e = o[m] ||= {max:-Infinity, debut:t, fin:t}; e.max = Math.max(e.max, val); e.fin = t; };
+  for(const [m,s] of Object.entries(series)){
+    s.time.forEach((t,i) => {
+      const ts = new Date(t); if(ts<deb || ts>fin) return;
+      const d = jours[t.slice(0,10)] ||= {vent:{}, orage:{}, instab:{}, grele:new Set()};
+      const g = s.wind_gusts_10m[i], code = s.weather_code[i], cape = s.cape[i];
+      if(g!==null && g >= +cfg.ventTravaux) note(d.vent, m, t, g);
+      if(ORAGE.has(code)){ note(d.orage, m, t, cape||0); if(GRELE.has(code)) d.grele.add(m); }
+      if(cape!==null && cape >= +cfg.capeSeuil) note(d.instab, m, t, cape);
+    });
+  }
+  const bornes = o => { const v = Object.values(o); return {debut:v.map(x=>x.debut).sort()[0], fin:v.map(x=>x.fin).sort().pop()}; };
+  const ev = [];
+  for(const [date,d] of Object.entries(jours)){
+    const mv = Object.entries(d.vent);
+    if(mv.length >= nbMin){
+      const niveaux = [[+cfg.ventTempete,"Tempête",3],[+cfg.ventFort,"Vent fort",2],[+cfg.ventTravaux,"Vent – travaux en hauteur",1]];
+      for(const [seuil,ph,niv] of niveaux){
+        const ok = mv.filter(([,e]) => e.max >= seuil);
+        if(ok.length >= nbMin){ const maxs = mv.map(([,e])=>e.max);
+          ev.push(Object.assign({date, cat:"vent", ph:`${ph} (rafales ≥ ${seuil} km/h)`, niveau:niv, modeles:new Set(ok.map(([m])=>m)),
+            accord:ok.length/nb, fort:ok.length/nb >= 2/3, max:Math.max(...maxs),
+            valeur:`Rafales ${Math.round(Math.max(...maxs))} km/h`}, bornes(d.vent))); break; }
+      }
+    }
+    const mo = Object.keys(d.orage), mi = Object.keys(d.instab);
+    if(mo.length >= nbMin)
+      ev.push(Object.assign({date, cat:"orage", ph: d.grele.size ? "Orage avec grêle possible" : "Orage", niveau: mo.length/nb >= 2/3 ? 2 : 1,
+        modeles:new Set(mo), accord:mo.length/nb, fort:mo.length/nb >= 2/3,
+        valeur: mi.length ? `CAPE max ${Math.round(Math.max(...Object.values(d.instab).map(e=>e.max)))} J/kg` : "CAPE < seuil"}, bornes(d.orage)));
+    else if(mi.length >= nbMin)
+      ev.push(Object.assign({date, cat:"orage", ph:`Instabilité orageuse (CAPE ≥ ${cfg.capeSeuil} J/kg)`, niveau:1, modeles:new Set(mi),
+        accord:mi.length/nb, fort:false, valeur:`CAPE max ${Math.round(Math.max(...Object.values(d.instab).map(e=>e.max)))} J/kg`}, bornes(d.instab)));
+  }
+  return ev.sort((a,b) => a.debut.localeCompare(b.debut));
+}
+
+/* Synthèse par phénomène sur l'horizon d'alerte. Pluie liquide = précipitations - neige/7
+   (Open-Meteo : 7 cm de neige = 10 mm d'eau). Grêle : codes WMO 96/99, émis par DWD ICON uniquement. */
+const RANG = {ok:0, info:1, vig:2, fort:3};
+const pire = (...l) => l.reduce((a,b) => RANG[b.niv] > RANG[a.niv] ? b : a);
+const LIB = {ok:"Néant", info:"À noter", vig:"À surveiller", fort:"Risque fort"};
+function vigilance(series, now, evs, vo){
+  const nb = Object.keys(series).length, nbMin = +cfg.nbMin;
+  const fin = new Date(now.getTime()+cfg.horizon*3600e3), deb = new Date(now.getTime()-3600e3);
+  const quand = t => t ? `${fDate(t.slice(0,10))} à ${t.slice(11,16)}` : "";
+  const P = [], grele = {}; let gmax = {v:0,t:null}, cape = {v:0,t:null}, tmin = {v:Infinity,t:null};
+  for(const [m,s] of Object.entries(series)){
+    const liq = [], ts = [];
+    s.time.forEach((t,i) => { const d = new Date(t); if(d<deb || d>fin) return;
+      const pr = s.precipitation[i], sn = s.snowfall[i]||0, c = s.weather_code[i], g = s.wind_gusts_10m[i], k = s.cape[i], T = s.temperature_2m[i];
+      if(pr!==null && pr!==undefined){ liq.push(Math.max(0, pr - sn/7)); ts.push(t); }
+      if(GRELE.has(c)){ const e = grele[m] ||= {t, forte:false}; if(c===99) e.forte = true; }
+      if(g!==null && g!==undefined && g > gmax.v) gmax = {v:g, t};
+      if(k!==null && k!==undefined && k > cape.v) cape = {v:k, t};
+      if(T!==null && T < tmin.v) tmin = {v:T, t};
+    });
+    if(!liq.length) continue;
+    let tot = 0, run = 0, m24 = 0, iMax = 0, tMax = null;
+    liq.forEach((v,k) => { tot += v; run += v; if(k>=24) run -= liq[k-24]; m24 = Math.max(m24, run); if(v > iMax){ iMax = v; tMax = ts[k]; } });
+    P.push({m, tot, m24, iMax, tMax});
+  }
+  const L = [];
+
+  // Pluie
+  const depP = P.filter(p => p.m24 >= +cfg.pluie24 || p.iMax >= +cfg.pluieH).length;
+  const pic = P.reduce((a,b) => b.iMax > a.iMax ? b : a, {iMax:0, tMax:null}), totMoy = moyenne(P.map(p=>p.tot)) || 0;
+  const m24max = P.length ? Math.max(...P.map(p=>p.m24)) : 0;
+  L.push({cle:"pluie", nom:"Pluie", court:`Max 24 h ${f1(m24max)} mm · pointe ${f1(pic.iMax)} mm/h`, niv: depP >= nbMin ? (depP/nb >= 2/3 ? "fort" : "vig") : totMoy >= 1 ? "info" : "ok",
+    val:`${f1(totMoy)} mm`,
+    det:`Cumul ${cfg.horizon} h, moyenne des modèles · <b>max 24 h ${f1(m24max)} mm</b> · intensité max <b>${f1(pic.iMax)} mm/h</b> (seuils ${cfg.pluie24} mm/24 h, ${cfg.pluieH} mm/h)`,
+    debut: pic.iMax >= 0.1 ? pic.tMax : null, quand: pic.iMax >= 0.1 ? `Pic le ${quand(pic.tMax)}` : "", acc: depP ? `${depP}/${nb} modèles au-delà des seuils` : ""});
+
+  // Neige
+  const ne = evs.filter(e => e.ph === "Neige");
+  L.push({cle:"neige", nom:"Neige", court: ne.length ? `${ne.length} épisode(s)` : "Pas de neige", niv: ne.length ? (ne.some(e=>e.fort) ? "fort" : "vig") : "ok",
+    val: ne.length ? `${f1(Math.max(...ne.map(e=>e.neigeMax)))} cm` : "0 cm",
+    det: ne.length ? `Cumul maximal d'un modèle · ${ne.length} épisode(s)` : "Aucune chute de neige prévue",
+    debut: ne.length ? ne[0].debut : null, quand: ne.length ? `Dès le ${quand(ne[0].debut)}` : "", acc: ne.length ? `${Math.max(...ne.map(e=>e.modeles.size))}/${nb} modèles` : ""});
+
+  // Verglas
+  const TV = ["Pluie / bruine verglaçante","Pluie sur sol gelé","Regel des surfaces mouillées"], vg = evs.filter(e => TV.includes(e.ph));
+  L.push({cle:"verglas", nom:"Verglas", court: vg.length ? [...new Set(vg.map(e=>e.ph))].join(", ") : "Pas de verglas", niv: vg.length ? (vg.some(e=>e.fort) ? "fort" : "vig") : "ok",
+    val: vg.length ? `${f1(Math.min(...vg.map(e=>e.tmin)))} °C` : "Néant",
+    det: vg.length ? [...new Set(vg.map(e=>e.ph))].join(" · ") : "Pas de précipitation sur sol gelé, ni de regel",
+    debut: vg.length ? vg[0].debut : null, quand: vg.length ? `Dès le ${quand(vg[0].debut)}` : "", acc: vg.length ? `${Math.max(...vg.map(e=>e.modeles.size))}/${nb} modèles` : ""});
+
+  // Grêle
+  const ng = Object.values(grele), avecIcon = "icon_seamless" in series;
+  L.push({cle:"grele", nom:"Grêle", court: ng.length ? "Prévue par DWD ICON" : "Pas de grêle", etat: ng.some(e=>e.forte) ? "Grêle forte" : "Grêle faible", niv: ng.length ? (ng.some(e=>e.forte) ? "fort" : "vig") : "ok",
+    val: ng.length ? (ng.some(e=>e.forte) ? "Forte" : "Faible") : "Néant",
+    det: avecIcon ? "Seul DWD ICON prévoit explicitement la grêle (codes WMO 96 et 99)" : "Aucun modèle à prévision de grêle disponible",
+    debut: ng.length ? ng.map(e=>e.t).sort()[0] : null, quand: ng.length ? `Dès le ${quand(ng.map(e=>e.t).sort()[0])}` : "", acc:""});
+
+  // Orage
+  const or = vo.filter(e=>e.cat==="orage"), orV = or.filter(e=>!e.ph.startsWith("Instab"));
+  L.push({cle:"orage", nom:"Orage", court:`CAPE max ${Math.round(cape.v)} J/kg`, etat: orV.length ? "Orage prévu" : "Instabilité orageuse", niv: orV.length ? (orV.some(e=>e.fort) ? "fort" : "vig") : or.length ? "info" : "ok",
+    val:`${Math.round(cape.v)} J/kg`,
+    det: orV.length ? `Orage prévu · valeur affichée : CAPE max` : or.length ? `Instabilité (CAPE ≥ ${cfg.capeSeuil} J/kg) sans orage explicitement prévu` : "Aucun orage prévu · valeur affichée : CAPE max",
+    debut: or.length ? or[0].debut : null, quand: or.length ? `Dès le ${quand(or[0].debut)}` : "", acc: or.length ? `${Math.max(...or.map(e=>e.modeles.size))}/${nb} modèles` : ""});
+
+  // Vent
+  const vt = vo.filter(e=>e.cat==="vent").sort((a,b) => b.niveau-a.niveau || b.accord-a.accord), top = vt[0];
+  L.push({cle:"vent", nom:"Vent", court:`Rafale max ${Math.round(gmax.v)} km/h`, niv: !top ? "ok" : top.niveau===3 ? "fort" : top.niveau===2 && top.fort ? "fort" : "vig",
+    val:`${Math.round(gmax.v)} km/h`,
+    det: top ? `Rafale max · ${esc(top.ph)}` : `Rafale max, sous le seuil de ${cfg.ventTravaux} km/h`,
+    debut: gmax.t, quand: gmax.t ? `Le ${quand(gmax.t)}` : "", acc: top ? `${top.modeles.size}/${nb} modèles` : ""});
+
+  // Gel / grand froid
+  const gf = evs.filter(e => e.ph === "Grand froid");
+  L.push({cle:"froid", nom:"Gel / grand froid", court:`Tmin ${f1(tmin.v)} °C`, niv: gf.length ? (gf.some(e=>e.fort) ? "fort" : "vig") : tmin.v <= 0 ? "info" : "ok",
+    val:`${f1(tmin.v)} °C`,
+    det: gf.length ? `Sous le seuil de grand froid (${cfg.grandFroid} °C)` : tmin.v <= 0 ? `Gelées prévues, au-dessus du seuil de grand froid (${cfg.grandFroid} °C)` : "Température la plus basse des modèles, pas de gel",
+    debut: gf.length ? gf[0].debut : tmin.t, quand: tmin.t ? `Le ${quand(tmin.t)}` : "", acc: gf.length ? `${Math.max(...gf.map(e=>e.modeles.size))}/${nb} modèles` : ""});
+  return L;
+}
+const carte = (titre, niv, etat, quand, texte, puce) => `<div class="dec n-${niv}"><div class="dec-t"><h3>${titre}</h3><span class="puce">${puce || LIB[niv]}</span></div>
+  <div class="etat">${etat}</div>${quand ? `<p class="quand">${quand}</p>` : ""}<p>${texte}</p></div>`;
+
+/* ---------- rendu ---------- */
+function rendre(series){
+  const now = new Date(), auj = isoLocal(now), nb = Object.keys(series).length;
+  const att = attenuee(series), tadJ = tadParJour(series, att);
+  const table = synthese(series), ch = chauffage(table, auj, series, att, now), evs = hivernal(series, now), vo = ventOrage(series, now);
+  const futur = table.filter(j => j.date >= auj);
+  const tous = evs.concat(vo).sort((a,b) => a.debut.localeCompare(b.debut));
+
+  // bandeau de décisions : 5 blocs, couleur selon le niveau le plus défavorable
+  const V = vigilance(series, now, evs, vo), vg = k => V.find(x=>x.cle===k);
+  const vents = vo.filter(e=>e.cat==="vent"), orages = vo.filter(e=>e.cat==="orage");
+  const relance = ch.res.find(a=>a.type==="relance"), arret = ch.res.find(a=>a.type==="arret"), matin = ch.res.find(a=>a.type==="matin");
+  const critere = (a, sens, seuil) => a.tad !== undefined
+    ? `T atténuée (τ = ${cfg.tau} h) ${f1(a.tad)} °C ${sens} ${seuil} °C à ${a.heure}`
+    : `Tmoy ${sens} ${seuil} °C pendant ${cfg.jours} jours`;
+  const d = [];
+  if(relance) d.push(carte("Chauffage", "vig", "Relance", `Dès le ${fDate(relance.debut)}`, `${critere(relance,"&lt;",cfg.seuilRelance)} · accord ${Math.round(relance.accord*100)} %`, "Action à prévoir"));
+  else if(arret) d.push(carte("Chauffage", "info", "Arrêt possible", `Dès le ${fDate(arret.debut)}`, `${critere(arret,"&gt;",cfg.seuilArret)} · accord ${Math.round(arret.accord*100)} %`, "Action à prévoir"));
+  else if(matin) d.push(carte("Chauffage", "info", "Matinée froide", `Le ${fDate(matin.debut)}`, `Tmin ${f1(matin.tmin)} °C, critère de relance non atteint : ne pas relancer la saison`));
+  else d.push(carte("Chauffage", "ok", ch.horsPeriode ? "Hors période" : "Pas de changement", "", "Critères de relance et d'arrêt non atteints sur 7 jours", "RAS"));
+  const bloc = (titre, ...cles) => { const x = pire(...cles.map(vg)), autres = cles.map(vg).filter(y=>y!==x && y.niv!=="ok");
+    return carte(titre, x.niv, x.niv==="ok" ? "Néant" : (x.etat || `${x.nom} · ${x.val}`), x.niv==="ok" ? "" : x.quand,
+      x.niv==="ok" ? cles.map(k=>vg(k).court).join(" · ") : [x.court, x.acc, ...autres.map(y=>`${y.nom} : ${LIB[y.niv].toLowerCase()}`)].filter(Boolean).join(" · "),
+      x.niv==="ok" ? "RAS" : null); };
+  d.push(bloc("Pluie / neige", "pluie", "neige"));
+  d.push(bloc("Verglas / gel", "verglas", "froid"));
+  d.push(bloc("Vent", "vent"));
+  d.push(bloc("Orage / grêle", "orage", "grele"));
+  $("#decisions").innerHTML = d.join("");
+
+  // « À retenir » : le titre donne la conclusion (charte : titre-message)
+  const rs = V.filter(x => x.niv === "fort" || x.niv === "vig").sort((a,b) => RANG[b.niv]-RANG[a.niv]);
+  const mcNiv = rs.length ? rs[0].niv : relance || arret ? "vig" : matin ? "info" : "ok";
+  const minus = t => t ? t.charAt(0).toLowerCase() + t.slice(1) : "";
+  const mcTitre = relance ? `Relance du chauffage à prévoir dès le ${fDate(relance.debut)}`
+    : arret ? `Arrêt du chauffage envisageable dès le ${fDate(arret.debut)}`
+    : rs.length ? `${rs[0].nom} : ${LIB[rs[0].niv].toLowerCase()}${rs[0].quand ? ", " + minus(rs[0].quand) : ""}`
+    : matin ? `Matinée froide le ${fDate(matin.debut)}, sans relance de saison`
+    : `Aucune action météo à prévoir sur les ${cfg.horizon} prochaines heures`;
+  const mcListe = (relance || arret ? rs : rs.slice(1)).map(x =>
+    `<span class="n-${x.niv}"><span class="puce">${LIB[x.niv]}</span><b>${x.nom}</b> ${x.val}${x.quand ? " · " + minus(x.quand) : ""}</span>`).join("");
+  $("#messageCle").className = `message-cle n-${mcNiv}`;
+  $("#messageCle").innerHTML = `<p class="mc-k">À retenir · ${esc(cfg.nom)}</p><p class="mc-t">${mcTitre}</p>${mcListe ? `<div class="mc-l">${mcListe}</div>` : ""}`;
+  $("#messageCle").hidden = false;
+
+  $("#graph7").innerHTML = graph7(futur);
+  $("#graph72").innerHTML = graph72(series, now, evs, att);
+  $("#graphVent").innerHTML = graphVent(series, now);
+
+  // événements
+  const alertes = V.filter(x => x.niv !== "ok").sort((a,b) => RANG[b.niv]-RANG[a.niv]);
+  $("#vigiResume").innerHTML = alertes.length
+    ? alertes.map(x => `<span class="n-${x.niv}"><span class="puce">${x.nom} · ${x.val}</span></span>`).join("")
+    : `<span class="n-ok"><span class="puce">RAS</span></span><span>Aucun phénomène à signaler sur ${cfg.horizon} h</span>`;
+  $("#evenements").innerHTML = `<div class="vigi-t"><span>Sur les ${cfg.horizon} prochaines heures · ${nb} modèles</span>
+      <a href="${lienVigilance()}" target="_blank" rel="noopener" style="color:inherit">Vigilance officielle Météo-France</a></div>
+    <div class="vigi">` + V.map(x => `<div class="vl n-${x.niv}"><div class="vl-nom">${x.nom}<span class="puce">${LIB[x.niv]}</span></div>
+      <div class="vl-val">${x.val}</div><div class="vl-det">${x.det}</div><div class="vl-quand">${[x.quand, x.acc].filter(Boolean).join("<br>")}</div></div>`).join("") + `</div>` +
+    (tous.length ? `<details class="episodes"><summary>Détail des épisodes (${tous.length})</summary><div class="defil"><table><tr><th>Jour</th><th>Phénomène</th><th>Heures</th><th>Valeur</th><th>Confiance</th></tr>` +
+    tous.map(e => `<tr><td>${fDate(e.date)}</td><td style="text-align:left">${esc(e.ph)}</td>
+      <td>${e.debut.slice(11,16)}–${e.fin.slice(11,16)}</td><td>${esc(e.valeur)}</td>
+      <td><span class="pastille ${e.fort?"p-fort":"p-poss"}">${e.fort?"Fort":"Possible"} ${e.modeles.size}/${nb}</span></td></tr>`).join("") + "</table></div></details>" : "");
+
+  // tableau journalier
+  const dju = futur.reduce((a,j)=>a+j.dju,0);
+  $("#tableau").innerHTML = `<table><tr><th>Jour</th><th>Tmin</th><th>Tmoy</th><th>Tmax</th><th title="Température extérieure atténuée, moyenne journalière">T att.</th><th>DJU 18</th><th>Pluie</th><th>Neige</th><th>Rafales</th><th>Orage</th><th>Modèles</th></tr>` +
+    futur.map(j => `<tr class="${j.tmin<=0?"gel":j.tmoy<cfg.seuilRelance?"chauffe":""}"><td>${fDate(j.date)}</td><td>${f1(j.tmin)}</td><td><b>${f1(j.tmoy)}</b></td>
+      <td>${f1(j.tmax)}</td><td>${f1(tadJ[j.date])}</td><td>${f1(j.dju)}</td><td>${f1(j.pr)} mm</td><td>${f1(j.sn)} cm</td>
+      <td>${j.gmax===null ? "–" : Math.round(j.gmax)+" km/h"}</td><td>${j.orage ? j.orage+"/"+j.n : "–"}</td><td>${j.n}</td></tr>`).join("") +
+    `<tr><td><b>Total</b></td><td></td><td></td><td></td><td></td><td><b>${f1(dju)}</b></td><td colspan="5"></td></tr></table>
+    <p class="vide" style="font-size:.85rem;margin-top:8px">DJU base 18 °C, méthode ${cfg.methodeDju==="costic" ? "COSTIC" : "Météo"}, calculés sur les Tmin / Tmax moyennes des modèles (journée de 0 h à 24 h). Rafales : moyenne des maxima journaliers des modèles. Orage : nombre de modèles prévoyant un code orage. Pour rappel, 1 °C de consigne en moins représente environ 7 % de consommation de chauffage en moins (ADEME).</p>`;
+
+
+  $("#maj").dataset.etat = modeDemo ? "demo" : "ok";
+  $("#maj").textContent = (modeDemo ? "Données de démonstration · " : "") + "Mis à jour à " + now.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+  $("#sousTitre").textContent = `${cfg.nom} · prévisions ${nb} modèles, 7 jours`;
+  document.querySelectorAll(".lienVig").forEach(a => a.href = lienVigilance());
+  $("#pied").innerHTML = `Sources : Open-Meteo – ${Object.keys(series).map(m=>MODELES[m]).join(", ")}. Données météo : <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (licence CC BY 4.0). Neige, verglas, grand froid et règle Tmoy : mêmes règles que l'agent d'alerte mail ; vent, orage et méthode atténuée : propres à ce tableau de bord. Prévisions indicatives : la décision d'exploitation reste du ressort du responsable de site.`;
+}
+
+function graph7(jours){
+  if(!jours.length) return "";
+  const W=900, H=264, g=36, dr=66, hb=46, ht=26, n=jours.length, pas=(W-g-dr)/n;
+  const halo = `style="paint-order:stroke;stroke:var(--panneau);stroke-width:4px;stroke-linejoin:round"`;
+  const vals = jours.flatMap(j=>[j.tmin,j.tmax]).concat([+cfg.seuilRelance, 0]);
+  const lo = Math.floor((Math.min(...vals)-4)/5)*5, hi = Math.ceil(Math.max(...vals)/5)*5 || 5;
+  const y = v => ht + (hi-v)/(hi-lo)*(H-ht-hb);
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="min-width:600px;width:100%" role="img" aria-label="Températures minimales et maximales sur 7 jours">
+    <defs><linearGradient id="degrade" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--froid)"/><stop offset="1" stop-color="var(--chaud)"/></linearGradient></defs>`;
+  for(let v=lo; v<=hi; v+=5) s += `<line class="axe" x1="${g}" x2="${W-dr}" y1="${y(v)}" y2="${y(v)}"/><text x="${g-8}" y="${y(v)+4}" text-anchor="end">${v}°</text>`;
+  s += `<line class="zero" x1="${g}" x2="${W-dr}" y1="${y(0)}" y2="${y(0)}"/>`;
+  s += `<line class="seuil" x1="${g}" x2="${W-dr}" y1="${y(+cfg.seuilRelance)}" y2="${y(+cfg.seuilRelance)}"/>`;
+  jours.forEach((j,i) => {
+    const cx = g + pas*i + pas/2, bw = Math.min(26, pas*.38);
+    const e0 = Math.min(...j.tmoys), e1 = Math.max(...j.tmoys);
+    s += `<rect class="barre" x="${cx-bw/2}" y="${y(j.tmax)}" width="${bw}" height="${Math.max(2,y(j.tmin)-y(j.tmax))}" rx="${bw/2}"/>`;
+    s += `<line x1="${cx+bw/2+6}" x2="${cx+bw/2+6}" y1="${y(e1)}" y2="${y(e0)}" stroke="var(--doux)" stroke-width="2"><title>Écart Tmoy entre modèles</title></line>`;
+    s += `<circle cx="${cx}" cy="${y(j.tmoy)}" r="5" fill="var(--panneau)" stroke="var(--encre)" stroke-width="2.5"><title>Tmoy ${f1(j.tmoy)} °C</title></circle>`;
+    s += `<text class="val" x="${cx}" y="${y(j.tmax)-7}" text-anchor="middle" ${halo}>${Math.round(j.tmax)}°</text>`;
+    s += `<text x="${cx}" y="${y(j.tmin)+16}" text-anchor="middle" ${halo}>${Math.round(j.tmin)}°</text>`;
+    const [jr, dm] = fDate(j.date).split(" ");
+    s += `<text class="val" x="${cx}" y="${H-26}" text-anchor="middle">${jr}</text><text x="${cx}" y="${H-10}" text-anchor="middle">${dm}</text>`;
+  });
+  const ys = y(+cfg.seuilRelance);
+  return s + `<text x="${W-dr+6}" y="${ys-3}" style="fill:var(--chaud)">relance</text><text x="${W-dr+6}" y="${ys+12}" style="fill:var(--chaud)">${cfg.seuilRelance} °C</text></svg>`;
+}
+
+function graph72(series, now, evs, att){
+  const ref = Object.values(series)[0], t0 = new Date(now); t0.setMinutes(0,0,0);
+  const idx = ref.time.map((t,i)=>[new Date(t),i]).filter(([d]) => d>=t0 && d < new Date(t0.getTime()+72*3600e3)).map(([,i])=>i);
+  if(!idx.length) return "";
+  const pts = idx.map(i => { const T = Object.values(series).map(s=>s.temperature_2m[i]).filter(v=>v!==null);
+    const P = Object.values(series).map(s=>s.precipitation[i]||0), S = Object.values(series).map(s=>s.snowfall[i]||0);
+    return {t:ref.time[i], moy:T.reduce((a,b)=>a+b,0)/T.length, min:Math.min(...T), max:Math.max(...T),
+      pr:P.reduce((a,b)=>a+b,0)/P.length, sn:Math.max(...S), tad:tadMoy(att,i)}; });
+  const W=900, H=250, g=44, dr=12, ht=16, hb=40, bas=H-hb, zoneP=50, n=pts.length, pas=(W-g-dr)/n;
+  const tads = pts.map(p=>p.tad).filter(v=>v!==null);
+  const lo = Math.floor(Math.min(0,...pts.map(p=>p.min),...tads)/5)*5, hi = Math.ceil(Math.max(...pts.map(p=>p.max),...tads)/5)*5 || 5;
+  const y = v => ht + (hi-v)/(hi-lo)*(bas-zoneP-ht), x = i => g + pas*i + pas/2;
+  const pmax = Math.max(2, ...pts.map(p=>p.pr), ...pts.map(p=>p.sn));
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="min-width:680px;width:100%" role="img" aria-label="Température, pluie et neige heure par heure sur 72 heures">`;
+  evs.forEach(e => { const a = pts.findIndex(p=>p.t===e.debut), b = pts.findIndex(p=>p.t===e.fin);
+    if(a>=0 || b>=0){ const i0 = a>=0?a:0, i1 = b>=0?b:n-1; s += `<rect class="evt" x="${g+pas*i0}" y="${ht}" width="${pas*(i1-i0+1)}" height="${bas-ht}"><title>${esc(e.ph)}</title></rect>`; } });
+  for(let v=lo; v<=hi; v+=5) s += `<line class="axe" x1="${g}" x2="${W-dr}" y1="${y(v)}" y2="${y(v)}"/><text x="${g-8}" y="${y(v)+4}" text-anchor="end">${v}°</text>`;
+  s += `<line class="zero" x1="${g}" x2="${W-dr}" y1="${y(0)}" y2="${y(0)}"/>`;
+  s += `<path class="enveloppe" d="M${pts.map((p,i)=>`${x(i)},${y(p.max)}`).join("L")}L${pts.map((p,i)=>`${x(i)},${y(p.min)}`).reverse().join("L")}Z"/>`;
+  s += `<path class="courbe" d="M${pts.map((p,i)=>`${x(i)},${y(p.moy)}`).join("L")}"/>`;
+  if(tads.length === pts.length) s += `<path class="attenuee" d="M${pts.map((p,i)=>`${x(i)},${y(p.tad)}`).join("L")}"><title>T extérieure atténuée, τ = ${cfg.tau} h</title></path>`;
+  s += `<line class="axe" x1="${g}" x2="${W-dr}" y1="${bas}" y2="${bas}"/>`;
+  pts.forEach((p,i) => {
+    const bw = Math.max(2, pas*.7);
+    if(p.pr>0.05 && p.sn<=0.05) s += `<rect class="pluie" x="${x(i)-bw/2}" y="${bas-p.pr/pmax*zoneP}" width="${bw}" height="${p.pr/pmax*zoneP}"><title>${f1(p.pr)} mm/h</title></rect>`;
+    if(p.sn>0.05){ const hh = Math.max(p.pr,p.sn)/pmax*zoneP; s += `<rect class="neige" x="${x(i)-bw/2}" y="${bas-hh}" width="${bw}" height="${hh}"><title>Neige ${f1(p.sn)} cm/h</title></rect>`; }
+    const hr = +p.t.slice(11,13);
+    if(hr===0) s += `<line class="axe" x1="${x(i)-pas/2}" x2="${x(i)-pas/2}" y1="${ht}" y2="${bas+6}"/><text class="val" x="${x(i)+4}" y="${H-10}">${fDate(p.t.slice(0,10))}</text>`;
+    if(hr%6===0) s += `<text x="${x(i)}" y="${bas+16}" text-anchor="middle" style="font-size:11px">${hr}h</text>`;
+  });
+  return s + `<text x="${g+4}" y="${bas-zoneP-4}" style="font-size:11px">précipitations</text></svg>`;
+}
+
+function graphVent(series, now){
+  const ref = Object.values(series)[0], t0 = new Date(now), mods = Object.values(series); t0.setMinutes(0,0,0);
+  const idx = ref.time.map((t,i)=>[new Date(t),i]).filter(([d]) => d>=t0 && d < new Date(t0.getTime()+72*3600e3)).map(([,i])=>i);
+  if(!idx.length) return "";
+  const pts = idx.map(i => { const G = mods.map(s=>s.wind_gusts_10m[i]).filter(v=>v!==null && v!==undefined);
+    const codes = mods.map(s=>s.weather_code[i]);
+    return {t:ref.time[i], gmax:G.length?Math.max(...G):0, gmoy:G.length?moyenne(G):0,
+      orage:codes.filter(c=>ORAGE.has(c)).length, grele:codes.some(c=>GRELE.has(c))}; });
+  const W=900, H=190, g=44, dr=12, ht=24, hb=34, bas=H-hb, n=pts.length, pas=(W-g-dr)/n;
+  const s1 = +cfg.ventTravaux, s2 = +cfg.ventFort, s3 = +cfg.ventTempete;
+  const hi = Math.ceil(Math.max(s2+10, ...pts.map(p=>p.gmax))/20)*20;
+  const y = v => ht + (hi-v)/hi*(bas-ht), x = i => g + pas*i + pas/2;
+  let s = `<svg viewBox="0 0 ${W} ${H}" style="min-width:680px;width:100%" role="img" aria-label="Rafales de vent et orages heure par heure sur 72 heures">`;
+  for(let v=0; v<=hi; v+=20) s += `<line class="axe" x1="${g}" x2="${W-dr}" y1="${y(v)}" y2="${y(v)}"/><text x="${g-8}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  pts.forEach((p,i) => {
+    const bw = Math.max(2, pas*.7), cl = p.gmax>=s3 ? "r3" : p.gmax>=s2 ? "r2" : p.gmax>=s1 ? "r1" : "r0";
+    s += `<rect class="${cl}" x="${x(i)-bw/2}" y="${y(p.gmax)}" width="${bw}" height="${Math.max(0,bas-y(p.gmax))}"><title>${p.t.slice(11,16)} · rafale max ${Math.round(p.gmax)} km/h, moyenne ${Math.round(p.gmoy)} km/h</title></rect>`;
+    if(p.orage >= +cfg.nbMin) s += `<text class="eclair" x="${x(i)}" y="${ht-6}" text-anchor="middle"><title>Orage : ${p.orage}/${mods.length} modèles${p.grele?" (grêle possible)":""}</title>⚡</text>`;
+    const hr = +p.t.slice(11,13);
+    if(hr===0) s += `<line class="axe" x1="${x(i)-pas/2}" x2="${x(i)-pas/2}" y1="${ht}" y2="${bas+6}"/><text class="val" x="${x(i)+4}" y="${H-10}">${fDate(p.t.slice(0,10))}</text>`;
+    if(hr%6===0) s += `<text x="${x(i)}" y="${bas+16}" text-anchor="middle" style="font-size:11px">${hr}h</text>`;
+  });
+  s += `<path class="gmoy" d="M${pts.map((p,i)=>`${x(i)},${y(p.gmoy)}`).join("L")}"/>`;
+  [[s1,"sv1","travaux en hauteur"],[s2,"sv2","vent fort"],[s3,"sv3","tempête"]].forEach(([v,c,l]) => { if(v<=hi)
+    s += `<line class="${c}" x1="${g}" x2="${W-dr}" y1="${y(v)}" y2="${y(v)}"/><text x="${W-dr}" y="${y(v)-4}" text-anchor="end" style="font-size:11px">${l} ${v} km/h</text>`; });
+  s += `<line class="axe" x1="${g}" x2="${W-dr}" y1="${bas}" y2="${bas}"/>`;
+  return s + `<text x="${g+4}" y="11" style="font-size:11px">rafales (km/h)</text></svg>`;
+}
+
+/* ---------- pilotage ---------- */
+async function actualiser(){
+  $("#erreur").style.display = "none"; $("#erreur").className = ""; $("#maj").textContent = "Chargement…"; $("#maj").dataset.etat = "charge";
+  if(!$("#decisions").children.length) $("#decisions").innerHTML = '<div class="dec squelette" aria-hidden="true"></div>'.repeat(5);
+  if(modeDemo){ dernieres = demo(); rendre(dernieres); return; }
+  try { dernieres = await charger(); rendre(dernieres); }
+  catch(e){
+    const c = lireStock("meteo-cvc-prev", null);
+    if(c && c.lat == cfg.lat && c.lon == cfg.lon && Date.now() - c.t < 6*864e5){
+      try {
+        dernieres = versSeries(c.h); rendre(dernieres);
+        const quandRecu = new Date(c.t).toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"});
+        $("#maj").textContent = "Hors ligne · prévisions du " + quandRecu; $("#maj").dataset.etat = "hors";
+        $("#erreur").innerHTML = `<b>Pas de connexion.</b> Affichage des dernières prévisions reçues, le ${quandRecu}. Elles seront mises à jour dès le retour du réseau.`;
+        $("#erreur").className = "hors-ligne"; $("#erreur").style.display = "block";
+        return;
+      } catch(e2){}
+    }
+    $("#erreur").innerHTML = `Les prévisions n'ont pas pu être chargées (${esc(e.message)}). Vérifiez la connexion Internet ou le proxy de l'entreprise (api.open-meteo.com doit être autorisé), puis cliquez sur Actualiser. <button class="btn" type="button" id="btnDemo2">Afficher des données de démonstration</button>`;
+    $("#erreur").style.display = "block"; $("#maj").textContent = "Prévisions indisponibles"; $("#maj").dataset.etat = "err";
+    if($("#decisions .squelette")) $("#decisions").innerHTML = "";
+    $("#btnDemo2").onclick = () => { modeDemo = true; actualiser(); };
+  }
+}
+function remplirForm(){ const f = $("#form"); for(const k in DEF) if(f.elements[k]) f.elements[k].value = cfg[k]; }
+$("#btnSave").onclick = () => { const f = $("#form");
+  for(const k in DEF) if(f.elements[k]) cfg[k] = typeof DEF[k]==="number" ? ((v => isNaN(v) ? DEF[k] : v)(parseFloat(f.elements[k].value.replace(",", ".")))) : f.elements[k].value;
+  ecrireStock("meteo-cvc-cfg", cfg); modeDemo = false; actualiser(); };
+$("#btnReset").onclick = () => { cfg = Object.assign({}, DEF); ecrireStock("meteo-cvc-cfg", {}); remplirForm(); modeDemo = false; actualiser(); };
+$("#btnDemo").onclick = () => { modeDemo = true; actualiser(); };
+$("#btnMaj").onclick = () => { modeDemo = false; actualiser(); };
+
+/* ---------- localisation par code postal (API Découpage administratif – geo.api.gouv.fr) ---------- */
+function lienVigilance(){ if(!cfg.dep) return "https://vigilance.meteofrance.fr/fr"; const slug = String(cfg.dep||"loiret").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/['\s]+/g,"-");
+  return "https://vigilance.meteofrance.fr/fr/" + slug; }
+let communes = [];
+function choisirCommune(c){
+  cfg.nom = `${c.nom} (${c.cp})`; cfg.cp = c.cp; cfg.lat = +c.centre.coordinates[1].toFixed(4); cfg.lon = +c.centre.coordinates[0].toFixed(4);
+  cfg.dep = c.departement ? c.departement.nom : cfg.dep;
+  ecrireStock("meteo-cvc-cfg", cfg); remplirForm(); modeDemo = false;
+  $("#cpMsg").textContent = `Localisation : ${c.nom}, ${cfg.dep} (${cfg.lat} ; ${cfg.lon})`;
+  actualiser();
+}
+$("#cpForm").addEventListener("submit", async ev => {
+  ev.preventDefault(); const cp = $("#cpInput").value.trim(), sel = $("#cpCommunes");
+  if(!/^\d{5}$/.test(cp)){ $("#cpMsg").textContent = "Saisissez un code postal à 5 chiffres, par exemple 45000."; return; }
+  $("#cpMsg").textContent = "Recherche des communes…";
+  try {
+    const r = await fetch(`https://geo.api.gouv.fr/communes?codePostal=${cp}&fields=nom,centre,departement,population&format=json`);
+    if(!r.ok) throw new Error("réponse " + r.status);
+    communes = (await r.json()).filter(c => c.centre).sort((a,b) => (b.population||0)-(a.population||0)).map(c => Object.assign(c,{cp}));
+    if(!communes.length){ $("#cpMsg").textContent = `Aucune commune trouvée pour le code postal ${cp}.`; sel.hidden = true; return; }
+    if(communes.length === 1){ sel.hidden = true; choisirCommune(communes[0]); return; }
+    sel.innerHTML = `<option value="">${communes.length} communes, choisir…</option>` + communes.map((c,i) => `<option value="${i}">${esc(c.nom)}</option>`).join("");
+    sel.hidden = false; sel.focus(); $("#cpMsg").textContent = `Plusieurs communes partagent le ${cp} : choisissez-en une.`;
+  } catch(e){ $("#cpMsg").textContent = `Recherche impossible (${e.message}). Vérifiez que geo.api.gouv.fr est accessible.`; }
+});
+$("#cpCommunes").addEventListener("change", e => { if(e.target.value !== ""){ choisirCommune(communes[+e.target.value]); e.target.hidden = true; } });
+$("#cpInput").value = cfg.cp || "";
+remplirForm(); actualiser();
+setInterval(() => { if(!modeDemo) actualiser(); }, 30*60*1000);
+
+/* =====================================================================================
+   MODULE MULTI-CLIENTS (reprise des fonctions de l'application AlerteMeteo.exe)
+   Fichier Excel « Sites » / « Réglages », géocodage IGN, analyse périodique de tous les
+   sites, anti-doublon et aggravation, regroupement par client, brouillons .eml, journal.
+   ===================================================================================== */
+const PHEN = {chauffage:"Chauffage", pluie:"Pluie", neige:"Neige", verglas:"Verglas", froid:"Gel / grand froid", vent:"Vent", orage:"Orage", grele:"Grêle"};
+const COL_PHEN = [["chauffage","chauffage"],["pluie","pluie"],["neige","neige"],["verglas","verglas"],["gel","froid"],["vent","vent"],["orage","orage"],["grele","grele"]];
+const DEF_CLIENTS = {intervalle:30, fenetreAuto:true, societe:"Hervé Thermique", objet:"Alerte météo",
+  intro:"Bonjour,\n\nNos prévisions font apparaître un risque météorologique sur un ou plusieurs de vos sites. Vous trouverez le détail ci-dessous.",
+  signature:"Cordialement,\n\nLe service exploitation\nHervé Thermique"};
+const COUL_MAIL = {ok:["#2E8B57","#FFFFFF"], info:["#009EB2","#E5F5F7"], vig:["#EE7103","#FDF1E6"], fort:["#C62828","#FBEAEA"]};
+const JOURS_HISTO = 10;
+
+let CL = lireStock("meteo-cvc-clients", null);          // {fichier, lu, sites, reglages, avert, demo}
+let ETAT = lireStock("meteo-cvc-etat", {alertes:{}, derniere:null, erreur:null});
+let RES = lireStock("meteo-cvc-res", {});                // lignes de synthèse par site
+let JOURNAL = lireStock("meteo-cvc-journal", []);
+let GEO = lireStock("meteo-cvc-geo", {});                // cache de géocodage
+let enCours = false, poignee = null, brouillons = {}, sigAttente = null;
+
+const norm = v => String(v ?? "").trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const oui = v => ["oui","o","x","1","vrai","true","yes"].includes(norm(v));
+const nombre = v => { if(v === null || v === undefined || v === "") return null; const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? null : n; };
+const texte = h => String(h ?? "").replace(/<[^>]+>/g, "").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&amp;/g,"&");
+const dateFr = iso => iso ? new Date(iso).toLocaleString("fr-FR",{weekday:"short",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "–";
+const adresses = v => String(v ?? "").split(/[;,\s]+/).map(x => x.trim()).filter(x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+function cfgClients(){ return Object.assign({}, DEF, DEF_CLIENTS, CL ? CL.reglages : {}); }
+
+/* ---------- lecture du fichier Excel (SheetJS, chargé à la demande) ---------- */
+function chargerXLSX(){
+  if(window.XLSX) return Promise.resolve();
+  return new Promise((ok, ko) => { const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    s.onload = ok; s.onerror = () => ko(new Error("bibliothèque Excel non chargée (cdnjs.cloudflare.com doit être accessible)"));
+    document.head.appendChild(s); });
+}
+function lireClasseur(buf){
+  const wb = XLSX.read(buf, {type:"array"});
+  const ws = wb.Sheets["Sites"]; if(!ws) throw new Error("Onglet « Sites » absent du fichier clients.");
+  const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:null, raw:true});
+  const iH = rows.findIndex(r => r && r.some(v => norm(v) === "client"));
+  if(iH < 0) throw new Error("En-tête introuvable dans l'onglet « Sites » (colonne « Client »).");
+  const H = rows[iH].map(norm), col = n => H.findIndex(h => h.startsWith(n)), val = (r, n) => { const i = col(n); return i < 0 ? null : r[i]; };
+  const sites = [], avert = [];
+  rows.slice(iH+1).forEach((r, k) => {
+    if(!r || !r.some(v => v !== null && v !== "")) return;
+    const client = String(val(r,"client") ?? "").trim(), nom = String(val(r,"site") ?? "").trim();
+    if(!client && !nom) return;
+    const ligne = iH + k + 2, aCol = val(r,"actif");
+    const s = {id:norm(client)+"|"+norm(nom), ligne, client, nom, adresse:String(val(r,"adresse") ?? "").trim(),
+      cp:String(val(r,"code postal") ?? "").trim().replace(/\.0$/,"").padStart(5,"0").replace(/^0{5}$/,""), ville:String(val(r,"ville") ?? "").trim(),
+      lat:nombre(val(r,"latitude")), lon:nombre(val(r,"longitude")), a:adresses(val(r,"destinataires")), cc:adresses(val(r,"copie")),
+      phenomenes:COL_PHEN.filter(([c]) => oui(val(r,c))).map(([,k]) => k),
+      niveau: norm(val(r,"niveau")).startsWith("risque") ? "fort" : "vig",
+      actif: aCol === null || aCol === "" ? true : oui(aCol), remarques:String(val(r,"remarques") ?? "").trim(), dep:"",
+      entite:String(val(r,"entite") ?? "").trim(), auto:oui(val(r,"envoi"))};
+    if(!s.a.length) avert.push(`Ligne ${ligne} (${client} – ${nom}) : aucune adresse mail valide, site ignoré pour l'envoi.`);
+    if(!s.phenomenes.length) avert.push(`Ligne ${ligne} (${client} – ${nom}) : aucun phénomène souscrit (colonnes à « Oui »).`);
+    sites.push(s);
+  });
+  const reglages = {}, wr = wb.Sheets["Réglages"] || wb.Sheets["Reglages"];
+  if(wr) XLSX.utils.sheet_to_json(wr, {header:1, defval:null, raw:true}).forEach(r => {
+    const cle = r && r[4] ? String(r[4]).trim() : ""; if(!cle || cle === "Clé" || r[1] === null) return;
+    const v = r[1];
+    if(cle === "methode") reglages.methode = norm(v).startsWith("t ext") ? "attenuee" : "tmoy";
+    else if(cle === "methodeDju") reglages.methodeDju = norm(v).startsWith("meteo") ? "meteo" : "costic";
+    else if(cle === "fenetreAuto") reglages.fenetreAuto = oui(v);
+    else if(cle === "bilan") reglages.bilan = oui(v);
+    else if(["societe","objet","intro","signature","perRelance","perArret"].includes(cle)) reglages[cle] = String(v);
+    else { const n = nombre(v); if(n !== null) reglages[cle] = n; }
+  });
+  if(reglages.intervalle) reglages.intervalle = Math.max(15, reglages.intervalle);
+  return {sites, reglages, avert};
+}
+
+/* ---------- géocodage (Géoplateforme IGN, comme l'application) ---------- */
+async function geocoder(s, avert){
+  if(s.lat !== null && s.lon !== null){ s.geo = {source:"Excel"}; return; }
+  const q = [s.adresse, s.cp, s.ville].filter(Boolean).join(" ").trim();
+  if(!q){ s.geo = {source:"absent"}; avert.push(`Ligne ${s.ligne} (${s.client} – ${s.nom}) : ni adresse ni coordonnées.`); return; }
+  let g = GEO[q];
+  if(!g){
+    const p = new URLSearchParams({q, limit:1, index:"address"}); if(/^\d{5}$/.test(s.cp)) p.set("postcode", s.cp);
+    try {
+      const r = await fetch("https://data.geopf.fr/geocodage/search?" + p); if(!r.ok) throw new Error("réponse " + r.status);
+      const f = ((await r.json()).features || [])[0];
+      g = f ? {lon:f.geometry.coordinates[0], lat:f.geometry.coordinates[1], score:f.properties.score || 0, label:f.properties.label || q,
+        dep:String(f.properties.context || "").split(",")[1]?.trim() || ""} : {vide:true};
+      GEO[q] = g; ecrireStock("meteo-cvc-geo", GEO);
+    } catch(e){ s.geo = {source:"absent"}; avert.push(`Géocodage impossible pour « ${q} » (${e.message}). Vérifiez que data.geopf.fr est accessible, ou saisissez Latitude/Longitude.`); return; }
+  }
+  if(g.vide){ s.geo = {source:"absent"}; avert.push(`Ligne ${s.ligne} (${s.client} – ${s.nom}) : adresse introuvable « ${q} ». Renseignez Latitude/Longitude.`); return; }
+  s.lat = +g.lat.toFixed(5); s.lon = +g.lon.toFixed(5); s.dep = g.dep; s.geo = {source:"IGN", score:g.score, label:g.label};
+  if(g.score < 0.6) avert.push(`Ligne ${s.ligne} (${s.client} – ${s.nom}) : géocodage peu fiable (score ${g.score.toFixed(2)}, « ${g.label} »). Vérifiez ou saisissez les coordonnées.`);
+}
+
+async function importer(buf, nomFichier){
+  await chargerXLSX();
+  const d = lireClasseur(buf);
+  for(const s of d.sites) if(s.actif) await geocoder(s, d.avert);
+  CL = {fichier:nomFichier, lu:new Date().toISOString(), sites:d.sites, reglages:d.reglages, avert:d.avert, demo:false};
+  ecrireStock("meteo-cvc-clients", CL);
+}
+async function relireFichier(){
+  if(!poignee) return;
+  try { const f = await poignee.getFile(); await importer(await f.arrayBuffer(), f.name); }
+  catch(e){ throw new Error(/lock|verrou|NotReadable/i.test(e.name + e.message) ? "Le fichier clients est verrouillé. Fermez-le dans Excel, puis relancez l'analyse." : e.message); }
+}
+function sitesExemple(){
+  const base = {cc:[], remarques:"", dep:"Loiret", actif:true, auto:false, geo:{source:"Exemple"}};
+  const ex = (o) => Object.assign({}, base, o);
+  CL = {fichier:"Sites d'exemple", lu:new Date().toISOString(), demo:true, avert:[], reglages:{bilan:true, bilanHeure:7}, sites:[
+    ex({id:"ex1", ligne:2, client:"Exemple – Bailleur Val de Loire", entite:"Agence Orléans Nord", nom:"Résidence Les Tilleuls", adresse:"12 rue des Tilleuls", cp:"45000", ville:"Orléans",
+      lat:47.9029, lon:1.9093, a:["gestionnaire@exemple.fr","astreinte@exemple.fr"], cc:["technique@exemple.fr"], phenomenes:["chauffage","neige","verglas","froid","vent"], niveau:"vig"}),
+    ex({id:"ex2", ligne:3, client:"Exemple – Bailleur Val de Loire", entite:"Agence Orléans Nord", nom:"Résidence Les Acacias", adresse:"4 rue des Acacias", cp:"45400", ville:"Fleury-les-Aubrais",
+      lat:47.9333, lon:1.9183, a:["gestionnaire@exemple.fr","astreinte@exemple.fr"], cc:["technique@exemple.fr"], phenomenes:["chauffage","neige","verglas","froid"], niveau:"vig"}),
+    ex({id:"ex3", ligne:4, client:"Exemple – Bailleur Val de Loire", entite:"Agence Orléans Sud", nom:"Groupe scolaire Jean Zay", adresse:"3 avenue Jean Zay", cp:"45100", ville:"Orléans La Source",
+      lat:47.8460, lon:1.9330, a:["gestionnaire.sud@exemple.fr"], phenomenes:["chauffage","neige","verglas","froid","vent","orage"], niveau:"vig"}),
+    ex({id:"ex4", ligne:5, client:"Exemple – Clinique du Loiret", entite:"", nom:"Bâtiment principal", adresse:"", cp:"45200", ville:"Montargis",
+      lat:47.9975, lon:2.7331, a:["services.techniques@exemple.fr"], phenomenes:["pluie","neige","verglas","froid","vent","orage","grele"], niveau:"fort", auto:true, geo:{source:"Excel"}}),
+    ex({id:"ex5", ligne:6, client:"Exemple – Commune du Val", entite:"Bâtiments scolaires", nom:"École élémentaire", adresse:"1 place de la Mairie", cp:"45750", ville:"Saint-Pryvé-Saint-Mesmin",
+      lat:47.8820, lon:1.8670, a:["st@commune-exemple.fr"], phenomenes:["chauffage","neige","verglas","froid","vent"], niveau:"vig", auto:true}),
+    ex({id:"ex6", ligne:7, client:"Exemple – Commune du Val", entite:"Équipements sportifs", nom:"Gymnase municipal", adresse:"8 allée des Sports", cp:"45750", ville:"Saint-Pryvé-Saint-Mesmin",
+      lat:47.8790, lon:1.8600, a:["st@commune-exemple.fr"], phenomenes:["chauffage","vent","orage","grele"], niveau:"fort"})]};
+  ETAT = {alertes:{}, derniere:null, erreur:null}; RES = {};
+  ecrireStock("meteo-cvc-clients", CL);
+}
+
+/* ---------- analyse de tous les sites ---------- */
+async function chargerMulti(sites){
+  const out = [];
+  for(let i = 0; i < sites.length; i += 10){
+    const lot = sites.slice(i, i+10);
+    const p = new URLSearchParams({latitude:lot.map(s=>s.lat).join(","), longitude:lot.map(s=>s.lon).join(","), hourly:VARS.join(","),
+      models:Object.keys(MODELES).join(","), timezone:"Europe/Paris", forecast_days:7, past_days:5});
+    const r = await fetch("https://api.open-meteo.com/v1/forecast?" + p);
+    if(!r.ok) throw new Error("Open-Meteo a répondu " + r.status);
+    let j = await r.json(); if(!Array.isArray(j)) j = [j];
+    j.forEach(x => { try { out.push(versSeries(x.hourly)); } catch(e){ out.push(null); } });
+  }
+  return out;
+}
+function ligneChauffage(ch, c){
+  const rel = ch.res.find(a=>a.type==="relance"), arr = ch.res.find(a=>a.type==="arret");
+  const crit = (a, sens, seuil) => a.tad !== undefined ? `T atténuée (τ = ${c.tau} h) ${f1(a.tad)} °C ${sens} ${seuil} °C à ${a.heure}` : `Tmoy ${sens} ${seuil} °C pendant ${c.jours} jours`;
+  if(rel) return {cle:"chauffage", nom:"Chauffage", niv:"vig", val:"Relance", valClient:"Relance du chauffage à prévoir",
+    det:`${crit(rel,"&lt;",c.seuilRelance)} · accord des modèles ${Math.round(rel.accord*100)} %`, quand:`Dès le ${fDate(rel.debut)}`, debut:rel.debut+"T00:00", acc:""};
+  if(arr) return {cle:"chauffage", nom:"Chauffage", niv:"vig", val:"Arrêt possible", valClient:"Arrêt du chauffage envisageable",
+    det:`${crit(arr,"&gt;",c.seuilArret)} · accord des modèles ${Math.round(arr.accord*100)} %`, quand:`Dès le ${fDate(arr.debut)}`, debut:arr.debut+"T00:00", acc:""};
+  return {cle:"chauffage", nom:"Chauffage", niv:"ok", val:ch.horsPeriode ? "Hors période" : "Pas de changement", det:"Critères de relance et d'arrêt non atteints sur 7 jours", quand:"", debut:null, acc:""};
+}
+function analyserSite(series, now, c){
+  const sauve = cfg; cfg = c;
+  try {
+    const att = attenuee(series), table = synthese(series), ch = chauffage(table, isoLocal(now), series, att, now);
+    const evs = hivernal(series, now), vo = ventOrage(series, now);
+    return [ligneChauffage(ch, c)].concat(vigilance(series, now, evs, vo))
+      .map(({cle,nom,niv,val,valClient,det,quand,acc,debut}) => ({cle,nom,niv,val,valClient:valClient||"",det,quand,acc:acc||"",debut:debut||null}));
+  } finally { cfg = sauve; }
+}
+/* Anti-doublon : une alerte = site | phénomène | jour. Nouvelle si jamais vue ou si son niveau s'aggrave. */
+function mettreAJour(sites, now){
+  const A = ETAT.alertes, vues = new Set(), nouvelles = [], ts = now.toISOString();
+  for(const s of sites){
+    const lignes = RES[s.id]; if(!lignes) continue;
+    for(const l of lignes){
+      if(!s.phenomenes.includes(l.cle) || l.niv === "ok" || l.niv === "info") continue;
+      if(l.cle !== "chauffage" && RANG[l.niv] < RANG[s.niveau]) continue;
+      const cle = `${s.id}|${l.cle}|${(l.debut || isoLocal(now)).slice(0,10)}`; vues.add(cle);
+      const prec = A[cle], info = Object.assign({}, l, {site:s.id, vu:ts});
+      if(!prec || RANG[l.niv] > RANG[prec.niv]){ Object.assign(info, {statut:"nouvelle", premiere:ts, aggravation:!!prec}); nouvelles.push(info); }
+      else Object.assign(info, {statut:prec.statut, premiere:prec.premiere, aggravation:prec.aggravation || false, traitee:prec.traitee});
+      A[cle] = info;
+    }
+  }
+  const limite = new Date(now.getTime() - JOURS_HISTO*864e5).toISOString();
+  for(const cle of Object.keys(A)){ const a = A[cle];
+    if(!vues.has(cle) && a.statut === "nouvelle") delete A[cle];
+    else if((a.vu || "") < limite) delete A[cle]; }
+  return nouvelles;
+}
+async function analyserClients(manuel){
+  if(enCours || !CL || !CL.sites.length) return;
+  enCours = true; rendreClients();
+  const c = cfgClients(), now = new Date();
+  try {
+    if(poignee && !CL.demo) await relireFichier();
+    const sites = CL.sites.filter(s => s.actif && s.lat !== null && s.lon !== null);
+    const series = CL.demo || modeDemo ? sites.map((s,i) => demo(i+1)) : await chargerMulti(sites);
+    RES = {};
+    sites.forEach((s,i) => { if(series[i]) RES[s.id] = analyserSite(series[i], now, c); });
+    const nouvelles = mettreAJour(CL.sites.filter(s => s.actif), now);
+    Object.assign(ETAT, {derniere:now.toISOString(), erreur:null});
+    if(nouvelles.length){ notifier(nouvelles); if(c.fenetreAuto && !manuel) basculer("attente"); }
+  } catch(e){
+    ETAT.erreur = /fetch|network|Open-Meteo/i.test(e.message) ? `Prévisions indisponibles : vérifiez la connexion Internet ou le proxy de l'entreprise (api.open-meteo.com doit être autorisé). Détail : ${e.message}` : e.message;
+    ETAT.derniere = now.toISOString();
+  }
+  ecrireStock("meteo-cvc-etat", ETAT); ecrireStock("meteo-cvc-res", RES);
+  enCours = false; sigAttente = null; rendreClients();
+}
+function notifier(nouvelles){
+  try {
+    if(!("Notification" in window) || Notification.permission !== "granted") return;
+    const S = Object.fromEntries((CL.sites||[]).map(s => [s.id, s]));
+    new Notification(`Alerte météo – ${nouvelles.length} nouvelle(s) alerte(s)`, {body:nouvelles.slice(0,4).map(a => `${S[a.site]?.nom || ""} : ${a.nom} · ${a.val}`).join("\n")});
+  } catch(e){}
+}
+
+/* ---------- regroupement par client (mêmes destinataires = un seul mail) ---------- */
+function groupes(statuts){
+  const S = Object.fromEntries((CL ? CL.sites : []).map(s => [s.id, s])), G = {};
+  const limite = new Date(Date.now() - JOURS_HISTO*864e5).toISOString();
+  for(const [cle, a] of Object.entries(ETAT.alertes)){
+    if(!statuts.includes(a.statut)) continue;
+    if(a.statut !== "nouvelle" && (a.traitee || "") < limite) continue;
+    const s = S[a.site]; if(!s) continue;
+    const gid = [s.client, s.a.join(";"), s.cc.join(";")].join("|");
+    const g = G[gid] ||= {id:gid, client:s.client, a:s.a, cc:s.cc, sites:{}, niv:"ok"};
+    (g.sites[s.id] ||= Object.assign({}, s, {alertes:[]})).alertes.push(Object.assign({cleAlerte:cle}, a));
+    if(RANG[a.niv] > RANG[g.niv]) g.niv = a.niv;
+  }
+  return Object.values(G).map(g => Object.assign(g, {sites:Object.values(g.sites).map(s => Object.assign(s, {alertes:s.alertes.sort((x,y) => RANG[y.niv]-RANG[x.niv] || String(x.debut).localeCompare(String(y.debut)))}))}))
+    .sort((x,y) => RANG[y.niv]-RANG[x.niv] || x.client.localeCompare(y.client));
+}
+
+/* ---------- mail : objet, corps HTML et texte, brouillon .eml (X-Unsent) ---------- */
+const libelle = a => a.cle === "chauffage" ? "Action à prévoir" : LIB[a.niv];
+function objetMail(g, R){
+  const ph = [...new Set(g.sites.flatMap(s => s.alertes.map(a => a.nom)))], st = g.sites.length === 1 ? g.sites[0].nom : `${g.sites.length} sites`;
+  return `${R.objet}${R.societe ? " " + R.societe : ""} – ${ph.join(", ")} – ${g.client} (${st})`;
+}
+const paragraphes = t => String(t || "").split(/\n{2,}/).map(p => `<p style="margin:0 0 10px">${esc(p).replace(/\n/g,"<br>")}</p>`).join("");
+function corpsHtml(g, R, intro, signature, now){
+  let h = `<html><body style="font-family:Raleway,Arial,sans-serif;font-size:14px;color:#27201C">`
+    + `<table style="border-collapse:collapse;width:100%;max-width:760px;margin-bottom:18px"><tr><td style="border-top:4px solid #EE7103;padding:12px 0 10px">`
+    + `<span style="font-family:Raleway,Arial,sans-serif;font-size:17px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#27201C">${esc(R.societe || "")}</span><br>`
+    + `<span style="font-family:Raleway,Arial,sans-serif;font-size:11px;font-weight:700;letter-spacing:1.5px;color:#EE7103">UNE GESTION DURABLE DE L'ÉNERGIE</span></td>`
+    + `<td style="border-top:4px solid #EE7103;padding:12px 0 10px;text-align:right;font-family:Raleway,Arial,sans-serif;font-size:12px;font-weight:700;letter-spacing:1px;color:#F15923">ALERTE MÉTÉO</td></tr></table>`
+    + paragraphes(intro);
+  for(const s of g.sites){
+    h += `<h3 style="font-family:Raleway,Arial,sans-serif;font-size:15px;color:#27201C;margin:22px 0 4px">${esc(s.nom)}</h3><div style="font-family:Arial,sans-serif;font-size:12px;color:#6B6E70;margin-bottom:8px">${esc([s.adresse, s.cp, s.ville].filter(Boolean).join(" "))}</div>`
+      + `<table style="table-layout:fixed;border-collapse:separate;border-spacing:0 4px;font-family:Arial,sans-serif;font-size:13px;width:100%;max-width:760px">`;
+    for(const a of s.alertes){ const [c, cl] = COUL_MAIL[a.niv] || COUL_MAIL.vig;
+      h += `<tr><td style="width:150px;padding:8px 10px;border-left:5px solid ${c};background:${cl};font-weight:bold">${esc(a.nom)}</td>`
+        + `<td style="width:140px;padding:8px 10px;background:${cl}"><span style="background:${c};color:#fff;border-radius:3px;padding:2px 7px;font-size:12px;font-weight:bold;white-space:nowrap">${esc(libelle(a))}</span></td>`
+        + `<td style="padding:8px 10px;background:${cl}"><b>${esc(a.valClient || a.val)}</b><br><span style="color:#6B6E70;font-size:12px">${esc([a.quand, a.acc].filter(Boolean).join(" · "))}<br>${esc(texte(a.det))}</span></td></tr>`; }
+    h += `</table>`;
+  }
+  return h + `<div style="margin-top:18px">${paragraphes(signature)}</div><p style="font-size:12px;color:#6B6E70;margin:18px 0">Prévisions du ${now.toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})} – synthèse de 4 modèles (Météo-France AROME/ARPEGE, ECMWF, DWD ICON, NOAA GFS). Données météo : Open-Meteo.com (CC BY 4.0). Ces prévisions sont indicatives et ne se substituent pas à la vigilance officielle de Météo-France (vigilance.meteofrance.fr).</p></body></html>`;
+}
+function corpsTexte(g, R, intro, signature, now){
+  const L = [String(intro || "").trim(), ""];
+  for(const s of g.sites){
+    L.push(`■ ${s.nom} (${[s.adresse, s.cp, s.ville].filter(Boolean).join(" ")})`);
+    s.alertes.forEach(a => L.push(` - ${a.nom} : ${libelle(a)} – ${a.valClient || a.val} – ${a.quand}${a.acc ? " (" + a.acc + ")" : ""}`));
+    L.push("");
+  }
+  return L.concat([String(signature || "").trim(), "", `Prévisions du ${now.toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})}, indicatives. Vigilance officielle : vigilance.meteofrance.fr`]).join("\n");
+}
+function b64(str){ const o = new TextEncoder().encode(str); let s = ""; for(let i = 0; i < o.length; i += 0x8000) s += String.fromCharCode.apply(null, o.subarray(i, i+0x8000)); return btoa(s); }
+const mot = s => /^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${b64(s)}?=`;
+function eml(m){
+  const bd = "=_alerte_" + Math.random().toString(36).slice(2), l76 = s => s.replace(/.{1,76}/g, "$&\r\n");
+  return [`To: ${m.a.join(", ")}`, m.cc.length ? `Cc: ${m.cc.join(", ")}` : null, `Subject: ${mot(m.objet)}`, "X-Unsent: 1", "MIME-Version: 1.0",
+    `Content-Type: multipart/alternative; boundary="${bd}"`, "", `--${bd}`, "Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: base64", "", l76(b64(m.texte)),
+    `--${bd}`, "Content-Type: text/html; charset=utf-8", "Content-Transfer-Encoding: base64", "", l76(b64(m.html)), `--${bd}--`, ""].filter(x => x !== null).join("\r\n");
+}
+function telecharger(nom, contenu, type){
+  const u = URL.createObjectURL(new Blob([contenu], {type})), a = document.createElement("a");
+  a.href = u; a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
+function marquer(cles, statut){ const t = new Date().toISOString();
+  cles.forEach(k => { if(ETAT.alertes[k]) Object.assign(ETAT.alertes[k], {statut, traitee:t}); }); ecrireStock("meteo-cvc-etat", ETAT); }
+async function preparer(g, cles, intro, signature, mode){
+  const R = cfgClients(), now = new Date();
+  const gf = Object.assign({}, g, {sites:g.sites.map(s => Object.assign({}, s, {alertes:s.alertes.filter(a => cles.includes(a.cleAlerte))})).filter(s => s.alertes.length)});
+  const m = {a:g.a, cc:g.cc, objet:objetMail(gf, R), html:corpsHtml(gf, R, intro, signature, now), texte:corpsTexte(gf, R, intro, signature, now)};
+  if(mode === "copier"){
+    try { await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([m.html],{type:"text/html"}), "text/plain":new Blob([m.texte],{type:"text/plain"})})]); }
+    catch(e){ try { await navigator.clipboard.writeText(m.texte); } catch(e2){} }
+    const q = [m.cc.length ? "cc=" + encodeURIComponent(m.cc.join(",")) : "", "subject=" + encodeURIComponent(m.objet)].filter(Boolean).join("&");
+    location.href = "mailto:" + m.a.map(encodeURIComponent).join(",") + "?" + q;
+    toast("Contenu du mail copié. Dans le nouveau message, cliquez dans le corps puis collez (Ctrl+V).", "ok");
+  } else {
+    const p = n => String(n).padStart(2,"0"), st = `${now.getFullYear()}${p(now.getMonth()+1)}${p(now.getDate())}_${p(now.getHours())}${p(now.getMinutes())}${p(now.getSeconds())}`;
+    telecharger(`alerte_meteo_${g.client.normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^\w-]+/g,"_")}_${st}.eml`, eml(m), "message/rfc822");
+  }
+  const toutes = g.sites.flatMap(s => s.alertes.map(a => a.cleAlerte));
+  marquer(cles, "preparee"); marquer(toutes.filter(k => !cles.includes(k)), "ignoree");
+  if(mode !== "copier") toast(`Brouillon téléchargé pour ${g.client}. Ouvrez-le dans Outlook, relisez-le puis cliquez sur Envoyer.`, "ok");
+  JOURNAL.push({date:now.toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"}), client:g.client, a:g.a.join("; "), cc:g.cc.join("; "), objet:m.objet, mode: mode === "copier" ? "Copie + nouveau message" : "Brouillon .eml",
+    sites:gf.sites.map(s => s.nom).join(" | "), alertes:gf.sites.flatMap(s => s.alertes.map(a => `${s.nom} : ${a.nom} ${a.valClient || a.val} (${LIB[a.niv]})`)).join(" | ")});
+  ecrireStock("meteo-cvc-journal", JOURNAL.slice(-2000));
+}
+
+/* ---------- rendu des onglets clients ---------- */
+function basculer(o){
+  document.querySelectorAll(".onglets button").forEach(b => { b.setAttribute("aria-selected", b.dataset.onglet === o);
+    if(b.dataset.onglet === o){ const n = b.parentElement; n.scrollLeft = Math.max(0, b.offsetLeft - (n.clientWidth - b.offsetWidth) / 2); } });
+  document.querySelectorAll("[data-panneau]").forEach(p => p.hidden = p.id !== "o-" + o);
+}
+function ligneAlerte(a, coche){
+  return `<label class="al n-${a.niv}">${coche ? `<input type="checkbox" checked data-cle="${esc(a.cleAlerte)}">` : ""}
+    <span class="nom">${esc(a.nom)}${a.aggravation ? '<span class="agg">aggravation</span>' : ""}</span>
+    <span><span class="puce">${coche || !a.statut ? libelle(a) : a.statut === "preparee" ? "Mail préparé" : "Non envoyé"}</span></span><span class="val">${esc(a.valClient || a.val)}</span>
+    <span class="det"><b>${esc(a.quand)}</b>${a.acc ? " · " + esc(a.acc) : ""}${a.traitee ? " · traité le " + dateFr(a.traitee) : ""}<br>${a.det}</span></label>`;
+}
+const enteteSite = s => `<div class="site"><h4>${esc(s.nom)} <span class="dest">${esc([s.adresse, s.cp, s.ville].filter(Boolean).join(" "))}</span>
+  <button class="lien" type="button" data-voir="${esc(s.id)}">Tableau de bord du site</button></h4>`;
+function rendreAttente(){
+  const G = groupes(["nouvelle"]), R = cfgClients();
+  $("#nbAttente").textContent = G.length || "";
+  document.title = (G.length ? `(${G.length}) ` : "") + "Alerte météo exploitation";
+  if(!CL || !CL.sites.length){ $("#listeAttente").innerHTML = `<div class="videC"><b>Aucun site client</b>Importez le fichier clients dans l'onglet « Fichier clients », ou chargez les sites d'exemple.</div>`; return; }
+  if(!G.length){ $("#listeAttente").innerHTML = `<div class="videC"><b>Aucune alerte à envoyer</b>Les sites sont analysés toutes les ${R.intervalle} minutes tant que cette page est ouverte. Les alertes apparaissent ici dès qu'un seuil est franchi pour un client abonné au phénomène.</div>`; return; }
+  $("#listeAttente").innerHTML = G.map((g,i) => `<article class="groupe n-${g.niv}" data-g="${i}">
+    <div class="g-t"><h3>${esc(g.client)}</h3><span class="puce">${LIB[g.niv]}</span>${g.sites.every(x => x.auto) ? '<span class="tag auto" title="Si l\'agent cloud est actif, ce mail part automatiquement">Envoi auto par l\'agent</span>' : ""}
+      <span class="dest">À : ${esc(g.a.join(", ") || "aucune adresse")}${g.cc.length ? " · Cc : " + esc(g.cc.join(", ")) : ""}</span></div>
+    ${g.sites.map(s => enteteSite(s) + s.alertes.map(a => ligneAlerte(a, true)).join("") + "</div>").join("")}
+    <details class="msg"><summary>Modifier le texte d'introduction et la signature</summary>
+      <textarea data-champ="intro" aria-label="Texte d'introduction">${esc(brouillons[g.id]?.intro ?? R.intro)}</textarea>
+      <textarea data-champ="signature" aria-label="Signature" style="min-height:70px">${esc(brouillons[g.id]?.signature ?? R.signature)}</textarea></details>
+    <div class="g-actions">
+      <button class="btn prim" type="button" data-action="eml" ${g.a.length ? "" : "disabled"}>Préparer le mail (brouillon Outlook .eml)</button>
+      <button class="btn" type="button" data-action="copier" ${g.a.length ? "" : "disabled"}>Copier le mail et ouvrir un nouveau message</button>
+      <button class="btn" type="button" data-action="ignorer">Ne pas envoyer</button>
+      <span class="note">Les alertes décochées ne sont pas transmises. Ouvrez le brouillon téléchargé, relisez-le, puis cliquez sur Envoyer.</span>
+    </div></article>`).join("");
+  $("#listeAttente").querySelectorAll("article").forEach(art => {
+    const g = G[+art.dataset.g];
+    art.querySelectorAll("textarea").forEach(t => t.addEventListener("input", () => { (brouillons[g.id] ||= {})[t.dataset.champ] = t.value; }));
+    const action = async (ev, mode) => {
+      const cles = [...art.querySelectorAll("input[data-cle]:checked")].map(c => c.dataset.cle);
+      if(!cles.length){ toast("Cochez au moins une alerte à transmettre.", "err"); return; }
+      ev.target.disabled = true;
+      try { await preparer(g, cles, art.querySelector('[data-champ="intro"]').value, art.querySelector('[data-champ="signature"]').value, mode); delete brouillons[g.id]; }
+      catch(e){ toast("Préparation impossible : " + e.message, "err"); }
+      sigAttente = null; rendreClients();
+    };
+    art.querySelector('[data-action="eml"]').onclick = ev => action(ev, "eml");
+    art.querySelector('[data-action="copier"]').onclick = ev => action(ev, "copier");
+    art.querySelector('[data-action="ignorer"]').onclick = () => { marquer(g.sites.flatMap(s => s.alertes.map(a => a.cleAlerte)), "ignoree"); sigAttente = null; rendreClients(); toast(`Alertes de ${g.client} écartées (visibles dans « Traitées »).`); };
+  });
+}
+function rendreTraitees(){
+  const G = groupes(["preparee","ignoree"]);
+  $("#listeTraitees").innerHTML = !G.length ? `<div class="videC"><b>Aucune alerte traitée ces ${JOURS_HISTO} derniers jours</b>Les mails préparés et les alertes écartées s'affichent ici.</div>` :
+    G.map(g => `<article class="groupe hist n-${g.niv}"><div class="g-t"><h3>${esc(g.client)}</h3><span class="dest">À : ${esc(g.a.join(", "))}</span></div>
+      ${g.sites.map(s => enteteSite(s) + s.alertes.map(a => ligneAlerte(a, false)).join("") + "</div>").join("")}</article>`).join("");
+}
+function rendreSites(){
+  const S = CL ? CL.sites : [];
+  $("#metaFichier").textContent = CL ? `${CL.fichier} · lu le ${dateFr(CL.lu)} · ${S.length} site(s), ${S.filter(s=>s.actif).length} actif(s)` : "Aucun fichier clients importé.";
+  $("#btnRelire").hidden = !poignee;
+  $("#btnNotif").hidden = !("Notification" in window) || Notification.permission !== "default";
+  $("#bandeauxSites").innerHTML = CL && CL.avert.length ? `<div class="bandeau info"><b>Points à vérifier dans le fichier clients</b><ul>${CL.avert.map(a => `<li>${esc(a)}</li>`).join("")}</ul></div>` : "";
+  $("#listeSites").innerHTML = !S.length ? `<div class="videC"><b>Aucun site lu</b>Importez le fichier clients (onglets « Sites » et « Réglages », modèle fourni avec l'application), ou chargez les sites d'exemple pour découvrir le fonctionnement.</div>` :
+    `<div class="bloc defil"><table class="tsites"><tr><th>Client / entité</th><th>Site</th><th>Localisation</th><th>Situation actuelle</th><th>Phénomènes transmis</th><th>Envoi</th></tr>` +
+    S.map(s => { const L = RES[s.id];
+      return `<tr><td>${esc(s.client)}${s.entite && s.entite !== s.client ? `<br><span class="dest">${esc(s.entite)}</span>` : ""}</td><td>${esc(s.nom)}<br><span class="dest">${esc(s.cp)} ${esc(s.ville)}</span>${s.lat !== null ? `<br><button class="lien" type="button" data-voir="${esc(s.id)}">Tableau de bord du site</button>` : ""}</td>
+      <td>${s.lat === null ? '<span class="dest">Non localisé</span>' : `${s.lat.toFixed(4)} ; ${s.lon.toFixed(4)}<br><span class="dest">${
+        s.geo?.source === "IGN" ? "Géocodé IGN, score " + (s.geo.score ?? 0).toFixed(2) : s.geo?.source === "Exemple" ? "Site d'exemple" : "Coordonnées du fichier"}</span>`}</td>
+      <td>${!s.actif ? '<span class="dest">Suspendu (Actif = Non)</span>' : !L ? '<span class="dest">Pas encore analysé</span>' :
+        `<div class="pts">${L.filter(l => l.niv !== "ok").map(l => `<span class="n-${l.niv}"><span class="puce">${esc(l.nom)} · ${esc(l.val)}</span></span>`).join("") || '<span class="n-ok"><span class="puce">RAS</span></span>'}</div>`}</td>
+      <td class="dest">${s.phenomenes.map(k => PHEN[k] || k).join(", ") || "aucun"}<br>seuil : ${LIB[s.niveau]}</td><td>${etiquetteEnvoi(s)}</td></tr>`; }).join("") + "</table></div>";
+}
+function rendreClients(){
+  const R = cfgClients(), n = CL ? CL.sites.filter(s => s.actif).length : 0;
+  $("#metaClients").textContent = !CL ? "Aucun fichier clients importé." :
+    (enCours ? "Analyse en cours… · " : "") + `Dernière analyse : ${dateFr(ETAT.derniere)} · ${n} site(s) · analyse toutes les ${R.intervalle} min${CL.demo || modeDemo ? " · données de démonstration" : ""}`;
+  $("#bandeauxClients").innerHTML = ETAT.erreur ? `<div class="bandeau err"><b>Dernière analyse en échec :</b> ${esc(ETAT.erreur)}</div>` : "";
+  document.querySelectorAll("[data-analyser]").forEach(b => b.disabled = enCours || !CL);
+  const sig = JSON.stringify(Object.entries(ETAT.alertes).filter(([,a]) => a.statut === "nouvelle").map(([k,a]) => k + a.niv + a.val));
+  if(sig !== sigAttente){ sigAttente = sig; rendreAttente(); }
+  rendreTraitees(); rendreSites(); rendreVue(); majSelecteur();
+}
+
+/* ---------- tableau de bord d'un site client (réglages du fichier clients, sans écraser les vôtres) ---------- */
+function voirSite(id){
+  const s = CL && CL.sites.find(x => x.id === id); if(!s || s.lat === null) return;
+  siteClient = s;
+  cfg = Object.assign({}, cfgClients(), {nom:`${s.nom} (${[s.cp, s.ville].filter(Boolean).join(" ")})`, lat:s.lat, lon:s.lon, dep:s.dep || "", cp:""});
+  $("#pilote").innerHTML = `<span><b>${esc(entiteDe(s))}${entiteDe(s) !== s.client ? " · " + esc(s.client) : ""}</b> – seuils du fichier clients (vos propres réglages ne sont pas modifiés).</span> <button class="btn" type="button" id="btnRetour">Revenir à mon site</button>`;
+  if($("#selSite")) $("#selSite").value = id;
+  $("#pilote").hidden = false; $("#btnRetour").onclick = revenirSite;
+  remplirForm(); basculer("tdb"); window.scrollTo(0,0); $("#sousTitre").textContent = cfg.nom; actualiser();
+}
+function revenirSite(){
+  siteClient = null; cfg = Object.assign({}, DEF, lireStock("meteo-cvc-cfg", {}));
+  $("#pilote").hidden = true; remplirForm(); $("#cpInput").value = cfg.cp || ""; $("#sousTitre").textContent = cfg.nom; actualiser();
+  if($("#selSite")) $("#selSite").value = "";
+}
+
+
+/* =====================================================================================
+   VUE D'ENSEMBLE DES SITES
+   Matrice site × phénomène (ou cartes sur mobile), regroupement par entité / client,
+   filtres, sélecteur de site pour le tableau de bord, point météo quotidien par entité.
+   ===================================================================================== */
+const ORDRE_PH = ["chauffage","pluie","neige","verglas","froid","vent","orage","grele"];
+const PHEN_COURT = {chauffage:"Chauffage", pluie:"Pluie", neige:"Neige", verglas:"Verglas", froid:"Gel", vent:"Vent", orage:"Orage", grele:"Grêle"};
+const ICO = {
+  chauffage:'<path d="M12 3c.6 2.8 4.5 5 4.5 9.5a4.5 4.5 0 0 1-9 0c0-2 .9-3.4 2-4.3.1 1.8 1 2.8 2 3.1-.4-3 .1-5.6.5-8.3z"/>',
+  pluie:'<path d="M12 3.5s5.5 6.4 5.5 10.2a5.5 5.5 0 0 1-11 0C6.5 9.9 12 3.5 12 3.5z"/>',
+  neige:'<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 6.5l2.5-2M9.5 19.5l2.5-2 2.5 2"/>',
+  verglas:'<path d="M3 20h18M6.5 20 10 5M17.5 20 14 5M12 8v2.2M12 13v2.2"/>',
+  froid:'<path d="M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0z"/><path d="M12 9v7.5"/>',
+  vent:'<path d="M3 8.5h10.5a2.75 2.75 0 1 0-2.6-3.6M3 12.5h15a3 3 0 1 1-2.8 4M3 16.5h7"/>',
+  orage:'<path d="M13.5 2.5 5.5 13.5h6l-1.5 8 8.5-11.5h-6.2l1.2-7.5z"/>',
+  grele:'<path d="M7 14.5a4 4 0 1 1 1.2-7.8A5 5 0 0 1 17.6 8a3.3 3.3 0 0 1-.3 6.5z"/><circle cx="8" cy="19" r="1"/><circle cx="12" cy="20.5" r="1"/><circle cx="16" cy="19" r="1"/>'
+};
+const icone = k => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICO[k] || ""}</svg>`;
+let VUE = Object.assign({grp:"entite", niv:0, phen:"", souscrits:false, aff:(innerWidth < 760 ? "cartes" : "matrice"), replies:[]}, lireStock("meteo-cvc-vue", {}), {q:""});
+const sauverVue = () => ecrireStock("meteo-cvc-vue", Object.assign({}, VUE, {q:""}));
+const entiteDe = s => (s.entite || "").trim() || s.client || "Sans entité";
+
+function quandCourt(l){
+  if(!l || !l.debut) return "";
+  const d = new Date(l.debut.length > 10 ? l.debut : l.debut + "T00:00");
+  if(isNaN(d)) return "";
+  const j = JOURS[d.getDay()];
+  return l.cle === "chauffage" ? "dès " + j : `${j} ${String(d.getHours()).padStart(2,"0")}h`;
+}
+/* Situation d'un site : lignes de synthèse, niveau le plus haut, phénomènes non nuls (triés) */
+function etatSite(s, seulementSouscrits){
+  const L = RES[s.id];
+  if(!L) return {L:null, m:{}, pire:"ok", actifs:[]};
+  const m = Object.fromEntries(L.map(l => [l.cle, l]));
+  const compte = l => l.niv !== "ok" && (!seulementSouscrits || s.phenomenes.includes(l.cle));
+  const actifs = L.filter(compte).sort((a,b) => RANG[b.niv]-RANG[a.niv] || ORDRE_PH.indexOf(a.cle)-ORDRE_PH.indexOf(b.cle));
+  return {L, m, pire: actifs.length ? actifs[0].niv : "ok", actifs};
+}
+const trierSites = a => a.sort((x,y) => RANG[y.pire]-RANG[x.pire] || x.s.nom.localeCompare(y.s.nom, "fr"));
+function regrouperSites(liste, mode){
+  if(mode === "aucun") return [{id:"aucun", nom:"Tous les sites", items:trierSites(liste)}];
+  const G = {};
+  liste.forEach(x => { const nom = mode === "client" ? (x.s.client || "Sans client") : entiteDe(x.s); (G[nom] ||= {id:mode + ":" + nom, nom, items:[]}).items.push(x); });
+  return Object.values(G).map(g => Object.assign(g, {items:trierSites(g.items),
+    pire:g.items.reduce((p, x) => RANG[x.pire] > RANG[p] ? x.pire : p, "ok"),
+    n:{fort:g.items.filter(x => x.pire === "fort").length, vig:g.items.filter(x => x.pire === "vig").length}}))
+    .sort((a,b) => RANG[b.pire]-RANG[a.pire] || b.n.fort-a.n.fort || b.n.vig-a.n.vig || a.nom.localeCompare(b.nom, "fr"));
+}
+function sitesVue(){
+  const q = norm(VUE.q);
+  return (CL ? CL.sites : []).filter(s => s.actif).map(s => Object.assign({s}, etatSite(s, VUE.souscrits))).filter(x => {
+    if(q && !norm([x.s.nom, x.s.client, x.s.entite, x.s.ville, x.s.cp, x.s.adresse].join(" ")).includes(q)) return false;
+    let niv = x.pire;
+    if(VUE.phen){
+      const l = x.m[VUE.phen];
+      niv = l && (!VUE.souscrits || x.s.phenomenes.includes(VUE.phen)) ? l.niv : "ok";
+      if(niv === "ok") return false;
+    }
+    return RANG[niv] >= +VUE.niv;
+  });
+}
+const sousTitreSite = s => {
+  const p = [];
+  if(VUE.grp !== "client" && !(VUE.grp === "entite" && entiteDe(s) === s.client)) p.push(s.client);
+  if(VUE.grp === "client" && entiteDe(s) !== s.client) p.push(entiteDe(s));
+  p.push(s.ville || s.cp);
+  return p.filter(Boolean).join(" · ");
+};
+const etiquetteEnvoi = s => s.auto ? '<span class="tag auto" title="L\'agent cloud envoie l\'alerte directement au client">Envoi auto</span>' : '<span class="tag" title="Mail préparé pour validation par l\'équipe">À valider</span>';
+const compteurs = g => (g.n.fort ? `<span class="cpt n-fort"><i></i>${g.n.fort} risque fort</span>` : "") + (g.n.vig ? `<span class="cpt n-vig"><i></i>${g.n.vig} à surveiller</span>` : "")
+  + (!g.n.fort && !g.n.vig ? '<span class="cpt n-ok"><i></i>Rien à signaler</span>' : "");
+const enteteGroupe = (g, ouvert) => `<button type="button" class="grp-btn" data-grp-id="${esc(g.id)}" aria-expanded="${ouvert}">
+  <span class="chev" aria-hidden="true"></span><span class="g-nom">${esc(g.nom)}</span><span class="g-nb">${g.items.length} site${g.items.length > 1 ? "s" : ""}</span>${compteurs(g)}</button>`;
+
+function cellule(x, k){
+  const l = x.m[k], sous = x.s.phenomenes.includes(k);
+  const ns = sous ? "" : " ns";
+  if(!l || l.niv === "ok" || (VUE.souscrits && !sous))
+    return `<td class="c vide${ns}"${sous ? "" : ' title="Phénomène non souscrit par le client"'}><span class="sr">Rien à signaler</span><span aria-hidden="true">·</span></td>`;
+  const titre = `${l.nom} : ${LIB[l.niv]} – ${l.valClient || l.val}${l.quand ? " – " + l.quand : ""}${l.acc ? " (" + l.acc + ")" : ""}${sous ? "" : " · non souscrit : pas d'alerte au client"}`;
+  return `<td class="c n-${l.niv}${ns}" title="${esc(titre)}"><span class="cv">${esc(l.val)}</span><span class="cq">${esc(quandCourt(l))}</span></td>`;
+}
+function matrice(G){
+  const nc = ORDRE_PH.length + 2;
+  return `<div class="bloc matrice-env"><table class="matrice"><thead><tr><th class="col-site" scope="col">Site</th>${
+    ORDRE_PH.map(k => `<th scope="col" class="ph${VUE.phen === k ? " actif" : ""}">${icone(k)}<span>${PHEN_COURT[k]}</span></th>`).join("")}<th scope="col">Alerte client</th></tr></thead>` +
+    G.map(g => { const ouvert = !VUE.replies.includes(g.id);
+      return `<tbody class="g n-${g.pire}">${VUE.grp !== "aucun" ? `<tr class="lg"><th colspan="${nc}" scope="rowgroup">${enteteGroupe(g, ouvert)}</th></tr>` : ""}` +
+        (ouvert ? g.items.map(x => `<tr class="ls n-${x.pire}"><th scope="row" class="col-site"><button class="nom-site" type="button" data-voir="${esc(x.s.id)}">${esc(x.s.nom)}</button><span class="sous-site">${esc(sousTitreSite(x.s))}</span>${
+          x.L ? "" : '<span class="sous-site">Pas encore analysé</span>'}</th>${ORDRE_PH.map(k => cellule(x, k)).join("")}<td class="c-env">${etiquetteEnvoi(x.s)}</td></tr>`).join("") : "") + "</tbody>"; }).join("") +
+    "</table></div>";
+}
+function carteSite(x){
+  const liste = x.actifs.slice(0, 6).map(l => `<li class="n-${l.niv}${x.s.phenomenes.includes(l.cle) ? "" : " ns"}"><span class="cs-ico">${icone(l.cle)}</span><b>${esc(l.nom)}</b><span class="cs-v">${esc(l.val)}</span><span class="cs-q">${esc(quandCourt(l))}</span></li>`).join("");
+  return `<article class="carte-site n-${x.pire}">
+    <header><div><button class="nom-site" type="button" data-voir="${esc(x.s.id)}">${esc(x.s.nom)}</button><span class="sous-site">${esc(sousTitreSite(x.s))}</span></div>
+      <span class="puce">${x.pire === "ok" || x.pire === "info" ? "RAS" : LIB[x.pire]}</span></header>
+    ${!x.L ? '<p class="cs-ras">Pas encore analysé.</p>' : liste ? `<ul class="cs-l">${liste}</ul>` : '<p class="cs-ras">Rien à signaler sur 7 jours.</p>'}
+    <footer>${etiquetteEnvoi(x.s)}<button class="lien" type="button" data-voir="${esc(x.s.id)}">Voir le détail</button></footer></article>`;
+}
+function cartesSites(G){
+  return G.map(g => { const ouvert = !VUE.replies.includes(g.id);
+    return `<section class="g-cartes n-${g.pire}">${VUE.grp !== "aucun" ? enteteGroupe(g, ouvert) : ""}${ouvert ? `<div class="cartes">${g.items.map(carteSite).join("")}</div>` : ""}</section>`; }).join("");
+}
+function rendreKpis(){
+  const tous = (CL ? CL.sites : []).filter(s => s.actif).map(s => Object.assign({s}, etatSite(s, VUE.souscrits)));
+  const n = k => tous.filter(x => x.pire === k).length, att = groupes(["nouvelle"]).length, auto = tous.filter(x => x.s.auto).length;
+  const k = (lib, val, cls, action, aide) => `<${action ? `button type="button" data-kpi="${action}"` : "div"} class="kpi ${cls}"${aide ? ` title="${aide}"` : ""}><span class="k-l">${lib}</span><span class="k-v">${val}</span></${action ? "button" : "div"}>`;
+  $("#kpisVue").innerHTML = !tous.length ? "" : [
+    k("Sites suivis", tous.length, "", "tous", "Afficher tous les sites"),
+    k("Risque fort", n("fort"), n("fort") ? "n-fort" : "", "fort", "Filtrer les sites en risque fort"),
+    k("À surveiller", n("vig"), n("vig") ? "n-vig" : "", "vig", "Filtrer les sites à surveiller et plus"),
+    k("Rien à signaler", n("ok") + n("info"), "n-ok", "", ""),
+    k("Alertes à envoyer", att, att ? "n-vig" : "", "attente", "Ouvrir l'onglet Alertes clients"),
+    k("Envoi automatique", `${auto}<small> / ${tous.length}</small>`, "", "", "Sites dont l'alerte part directement au client (agent cloud)")].join("");
+}
+function rendreVue(){
+  if(!$("#listeVue")) return;
+  $("#metaVue").textContent = !CL ? "Aucun fichier clients importé." :
+    (enCours ? "Analyse en cours… · " : "") + `Dernière analyse : ${dateFr(ETAT.derniere)}${CL.demo || modeDemo ? " · données de démonstration" : ""}`;
+  $("#bandeauxVue").innerHTML = ETAT.erreur ? `<div class="bandeau err"><b>Dernière analyse en échec :</b> ${esc(ETAT.erreur)}</div>` : "";
+  $("#btnBilan").disabled = !CL || !Object.keys(RES).length;
+  document.querySelectorAll("[data-grp]").forEach(b => b.setAttribute("aria-pressed", b.dataset.grp === VUE.grp));
+  document.querySelectorAll("[data-aff]").forEach(b => b.setAttribute("aria-pressed", b.dataset.aff === VUE.aff));
+  $("#fNiveau").value = String(VUE.niv); $("#fPhen").value = VUE.phen; $("#fSouscrits").checked = VUE.souscrits;
+  $("#filtresVue").hidden = !CL || !CL.sites.length;
+  rendreKpis();
+  if(!CL || !CL.sites.length){
+    $("#listeVue").innerHTML = `<div class="videC"><b>Aucun site suivi</b>Importez votre fichier clients pour voir d'un coup d'œil la situation météo de chaque site, regroupée par entité.
+      <span class="videC-act"><button class="btn prim" type="button" data-aller="sites">Importer le fichier clients</button><button class="btn" type="button" id="btnExemple2">Voir avec des sites d'exemple</button></span></div>`;
+    const b = $("#btnExemple2"); if(b) b.onclick = () => $("#btnExemple").click();
+    return;
+  }
+  const liste = sitesVue();
+  if(!liste.length){ $("#listeVue").innerHTML = `<div class="videC"><b>Aucun site ne correspond aux filtres</b><span class="videC-act"><button class="btn" type="button" id="btnRaz">Effacer les filtres</button></span></div>`;
+    $("#btnRaz").onclick = () => { Object.assign(VUE, {niv:0, phen:"", q:""}); $("#fRecherche").value = ""; sauverVue(); rendreVue(); }; return; }
+  const G = regrouperSites(liste, VUE.grp);
+  $("#listeVue").innerHTML = (VUE.aff === "cartes" ? cartesSites(G) : matrice(G)) +
+    `<p class="aide legende-vue"><span class="lv n-fort"><i></i>Risque fort</span><span class="lv n-vig"><i></i>À surveiller</span><span class="lv n-info"><i></i>À noter</span><span class="lv ns-l"><i></i>Hachuré : phénomène non souscrit par le client (pas d'alerte envoyée)</span>
+      Valeur : intensité maxi prévue · heure : début du phénomène. Survolez une case pour le détail, cliquez sur un site pour ouvrir son tableau de bord.</p>`;
+}
+
+/* ---------- sélecteur de site (onglet Tableau de bord) ---------- */
+function majSelecteur(){
+  const sel = $("#selSite"); if(!sel) return;
+  const S = CL ? CL.sites.filter(s => s.actif && s.lat !== null) : [];
+  $("#selecteur").hidden = !S.length;
+  if(!S.length) return;
+  const mon = Object.assign({}, DEF, lireStock("meteo-cvc-cfg", {}));
+  const G = {}; S.forEach(s => (G[entiteDe(s)] ||= []).push(s));
+  sel.innerHTML = `<option value="">Mon site – ${esc(mon.nom)}</option>` + Object.keys(G).sort((a,b) => a.localeCompare(b, "fr")).map(e =>
+    `<optgroup label="${esc(e)}">${G[e].sort((a,b) => a.nom.localeCompare(b.nom, "fr")).map(s => { const x = etatSite(s, false);
+      return `<option value="${esc(s.id)}">${esc(s.nom)}${x.pire === "fort" || x.pire === "vig" ? " – " + LIB[x.pire].toLowerCase() : ""}</option>`; }).join("")}</optgroup>`).join("");
+  sel.value = siteClient ? siteClient.id : "";
+}
+function siteVoisin(pas){
+  const sel = $("#selSite"), v = [...sel.options].map(o => o.value), i = v.indexOf(sel.value);
+  const j = (i + pas + v.length) % v.length;
+  if(v[j]) voirSite(v[j]); else revenirSite();
+}
+
+/* ---------- point météo quotidien, regroupé par entité (appli : brouillon .eml ; agent : envoi automatique) ---------- */
+function bilanMail(now){
+  now = now || new Date();
+  const R = cfgClients(), tous = (CL ? CL.sites : []).filter(s => s.actif).map(s => Object.assign({s}, etatSite(s, false)));
+  const G = regrouperSites(tous, "entite"), nF = tous.filter(x => x.pire === "fort").length, nV = tous.filter(x => x.pire === "vig").length;
+  const jour = fDate(isoLocal(now));
+  const objet = `Point météo du ${jour} – ${nF} site${nF > 1 ? "s" : ""} en risque fort, ${nV} à surveiller (${tous.length} suivis)`;
+  const puce = l => { const [c, cl] = COUL_MAIL[l.niv] || COUL_MAIL.vig;
+    return `<span style="display:inline-block;margin:2px 6px 2px 0;padding:3px 8px;background:${cl};border-left:4px solid ${c};font-size:12px;white-space:nowrap"><b>${esc(l.nom)}</b> ${esc(l.val)}${quandCourt(l) ? " · " + esc(quandCourt(l)) : ""}</span>`; };
+  let h = `<html><body style="font-family:Raleway,Arial,sans-serif;font-size:14px;color:#27201C">`
+    + `<table style="border-collapse:collapse;width:100%;max-width:820px;margin-bottom:14px"><tr><td style="border-top:4px solid #EE7103;padding:12px 0 10px">`
+    + `<span style="font-size:17px;font-weight:800;letter-spacing:1px;text-transform:uppercase">${esc(R.societe || "")}</span><br>`
+    + `<span style="font-size:11px;font-weight:700;letter-spacing:1.5px;color:#EE7103">UNE GESTION DURABLE DE L'ÉNERGIE</span></td>`
+    + `<td style="border-top:4px solid #EE7103;padding:12px 0 10px;text-align:right;font-size:12px;font-weight:700;letter-spacing:1px;color:#F15923">POINT MÉTÉO DU JOUR</td></tr></table>`
+    + `<p style="font-size:20px;font-weight:800;margin:0 0 6px">${nF ? `${nF} site${nF > 1 ? "s" : ""} en risque fort` : nV ? `${nV} site${nV > 1 ? "s" : ""} à surveiller` : "Aucun risque météo sur les sites suivis"}</p>`
+    + `<p style="margin:0 0 18px;color:#6B6E70">${jour} · ${tous.length} sites suivis · ${nF} risque fort · ${nV} à surveiller · ${tous.length - nF - nV} sans signalement</p>`;
+  const T = [`POINT MÉTÉO DU ${jour.toUpperCase()}`, `${tous.length} sites suivis · ${nF} risque fort · ${nV} à surveiller`, ""];
+  for(const g of G){
+    const [c] = COUL_MAIL[g.pire] || COUL_MAIL.ok, aRisque = g.items.filter(x => x.actifs.length), ras = g.items.filter(x => !x.actifs.length);
+    h += `<h3 style="font-size:15px;margin:20px 0 6px;padding-left:8px;border-left:5px solid ${c}">${esc(g.nom)} <span style="font-weight:400;color:#6B6E70;font-size:12px">${g.items.length} site${g.items.length > 1 ? "s" : ""}</span></h3>`
+      + `<table style="border-collapse:collapse;width:100%;max-width:820px;font-size:13px">`;
+    T.push(`■ ${g.nom}`);
+    aRisque.forEach((x, i) => {
+      h += `<tr style="background:${i % 2 ? "#F7F8F8" : "#FFFFFF"}"><td style="width:210px;padding:7px 8px;vertical-align:top;border-bottom:1px solid #E2E4E5"><b>${esc(x.s.nom)}</b><br><span style="color:#6B6E70;font-size:12px">${esc([x.s.client !== g.nom ? x.s.client : "", x.s.ville].filter(Boolean).join(" · "))}</span></td>`
+        + `<td style="padding:7px 8px;border-bottom:1px solid #E2E4E5">${x.actifs.map(puce).join("")}</td></tr>`;
+      T.push(` - ${x.s.nom} : ${x.actifs.map(l => `${l.nom} ${l.val} (${LIB[l.niv].toLowerCase()}${quandCourt(l) ? ", " + quandCourt(l) : ""})`).join(" ; ")}`);
+    });
+    if(ras.length){
+      h += `<tr><td colspan="2" style="padding:7px 8px;color:#2E8B57;font-size:12px;border-bottom:1px solid #E2E4E5">Rien à signaler : ${ras.map(x => esc(x.s.nom)).join(", ")}</td></tr>`;
+      T.push(` - Rien à signaler : ${ras.map(x => x.s.nom).join(", ")}`);
+    }
+    h += `</table>`; T.push("");
+  }
+  h += `<p style="font-size:12px;color:#6B6E70;margin:22px 0">Synthèse de 4 modèles (Météo-France AROME/ARPEGE, ECMWF, DWD ICON, NOAA GFS), prévisions du ${now.toLocaleString("fr-FR",{dateStyle:"short",timeStyle:"short"})}. Données météo : Open-Meteo.com (CC BY 4.0). Prévisions indicatives : la vigilance officielle reste celle de Météo-France (vigilance.meteofrance.fr).</p></body></html>`;
+  T.push("Prévisions indicatives. Vigilance officielle : vigilance.meteofrance.fr");
+  return {objet:`${R.objet}${R.societe ? " " + R.societe : ""} – ${objet}`, html:h, texte:T.join("\n")};
+}
+
+/* ---------- branchements de la vue ---------- */
+document.querySelectorAll("[data-grp]").forEach(b => b.onclick = () => { VUE.grp = b.dataset.grp; sauverVue(); rendreVue(); });
+document.querySelectorAll("[data-aff]").forEach(b => b.onclick = () => { VUE.aff = b.dataset.aff; sauverVue(); rendreVue(); });
+$("#fNiveau").onchange = e => { VUE.niv = +e.target.value; sauverVue(); rendreVue(); };
+$("#fPhen").onchange = e => { VUE.phen = e.target.value; sauverVue(); rendreVue(); };
+$("#fSouscrits").onchange = e => { VUE.souscrits = e.target.checked; sauverVue(); rendreVue(); };
+{ let t; $("#fRecherche").addEventListener("input", e => { clearTimeout(t); t = setTimeout(() => { VUE.q = e.target.value; rendreVue(); }, 150); }); }
+document.addEventListener("click", ev => {
+  const g = ev.target.closest(".grp-btn");
+  if(g){ const id = g.dataset.grpId, i = VUE.replies.indexOf(id); if(i < 0) VUE.replies.push(id); else VUE.replies.splice(i, 1); sauverVue(); rendreVue(); return; }
+  const kp = ev.target.closest("[data-kpi]");
+  if(kp){ const a = kp.dataset.kpi;
+    if(a === "attente") basculer("attente");
+    else { Object.assign(VUE, {niv: a === "fort" ? 3 : a === "vig" ? 2 : 0, phen: a === "tous" ? "" : VUE.phen}); if(a === "tous"){ VUE.q = ""; $("#fRecherche").value = ""; } sauverVue(); rendreVue(); }
+    return; }
+  const al = ev.target.closest("[data-aller]"); if(al) basculer(al.dataset.aller);
+});
+$("#btnBilan").onclick = () => {
+  const m = bilanMail(new Date()), d = new Date(), p = n => String(n).padStart(2, "0");
+  telecharger(`point_meteo_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.eml`, eml({a:[], cc:[], objet:m.objet, html:m.html, texte:m.texte}), "message/rfc822");
+  toast("Point météo du jour téléchargé : ouvrez-le dans Outlook, ajoutez les destinataires et envoyez.", "ok");
+};
+$("#selSite").onchange = e => { if(e.target.value) voirSite(e.target.value); else revenirSite(); };
+$("#selPrec").onclick = () => siteVoisin(-1);
+$("#selSuiv").onclick = () => siteVoisin(1);
+
+/* ---------- branchements ---------- */
+document.querySelectorAll(".onglets button").forEach(b => b.onclick = () => basculer(b.dataset.onglet));
+document.addEventListener("click", ev => { const b = ev.target.closest("[data-voir]"); if(b) voirSite(b.dataset.voir); });
+document.querySelectorAll("[data-analyser]").forEach(b => b.onclick = () => analyserClients(true));
+$("#btnImport").onclick = async () => {
+  if(window.showOpenFilePicker){
+    try { [poignee] = await window.showOpenFilePicker({types:[{description:"Fichier clients Excel", accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx",".xlsm"]}}]}); }
+    catch(e){ return; }
+    $("#metaFichier").textContent = "Lecture et géocodage des sites…";
+    try { await relireFichier(); ETAT.erreur = null; await analyserClients(true); }
+    catch(e){ $("#bandeauxSites").innerHTML = `<div class="bandeau err"><b>Import impossible :</b> ${esc(e.message)}</div>`; }
+    rendreSites();
+  } else $("#fichierClients").click();
+};
+$("#fichierClients").onchange = async ev => {
+  const f = ev.target.files[0]; if(!f) return; poignee = null;
+  $("#metaFichier").textContent = "Lecture et géocodage des sites…";
+  try { await importer(await f.arrayBuffer(), f.name); await analyserClients(true); }
+  catch(e){ $("#bandeauxSites").innerHTML = `<div class="bandeau err"><b>Import impossible :</b> ${esc(e.message)}</div>`; }
+  ev.target.value = ""; rendreSites();
+};
+$("#btnRelire").onclick = async () => { try { await relireFichier(); await analyserClients(true); } catch(e){ ETAT.erreur = e.message; rendreClients(); } };
+$("#btnExemple").onclick = async () => { sitesExemple(); sigAttente = null; await analyserClients(true); basculer("vue"); };
+$("#btnNotif").onclick = async () => { try { await Notification.requestPermission(); } catch(e){} rendreSites(); };
+$("#btnJournal").onclick = () => {
+  if(!JOURNAL.length){ toast("Aucun mail préparé pour l'instant."); return; }
+  const k = ["date","client","a","cc","objet","mode","sites","alertes"], q = v => `"${String(v ?? "").replace(/"/g,'""')}"`;
+  telecharger("journal_envois.csv", "﻿" + [["Date","Client","À","Cc","Objet","Mode","Sites","Alertes"].join(";")].concat(JOURNAL.map(j => k.map(x => q(j[x])).join(";"))).join("\r\n"), "text/csv;charset=utf-8");
+};
+rendreClients();
+if(CL && CL.sites.length && (!ETAT.derniere || Date.now() - new Date(ETAT.derniere) >= cfgClients().intervalle*60000)) analyserClients(false);
+/* ---------- application installable (PWA) ---------- */
+let invite = null;
+const autonome = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+window.addEventListener("beforeinstallprompt", ev => { ev.preventDefault(); invite = ev; $("#btnInstaller").hidden = false; });
+$("#btnInstaller").onclick = async () => {
+  if(!invite) return; invite.prompt();
+  try { const r = await invite.userChoice; if(r.outcome === "accepted") toast("Application installée : retrouvez-la sur l'écran d'accueil ou dans le menu Démarrer.", "ok"); } catch(e){}
+  invite = null; $("#btnInstaller").hidden = true;
+};
+window.addEventListener("appinstalled", () => { $("#btnInstaller").hidden = true; });
+if(/iPhone|iPad|iPod/.test(navigator.userAgent) && !autonome && !lireStock("meteo-cvc-ios-vu", false)) $("#aideIos").hidden = false;
+$("#fermerIos").onclick = () => { $("#aideIos").hidden = true; ecrireStock("meteo-cvc-ios-vu", true); };
+if("serviceWorker" in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/.test(location.href))
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+window.addEventListener("online", () => { toast("Connexion rétablie : mise à jour des prévisions."); actualiser(); });
+window.addEventListener("offline", () => toast("Connexion perdue : les dernières prévisions restent affichées."));
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "visible" && dernieres && !modeDemo && Date.now() - (lireStock("meteo-cvc-prev", {t:0}).t || 0) > 30*60000) actualiser();
+});
+
+/* ouverture directe d'un onglet : …/#attente, #sites, #traitees (raccourcis de l'appli, liens des notifications) */
+const ongletAdresse = () => { const o = location.hash.slice(1); if(o && document.querySelector(`[data-onglet="${o}"]`)) basculer(o); };
+ongletAdresse(); window.addEventListener("hashchange", ongletAdresse);
+if(!location.hash && CL && CL.sites.length) basculer("vue");
+
+function toast(msg, type){
+  const z = document.querySelector(".toasts"); if(!z) return;
+  const t = document.createElement("div"); t.className = "toast " + (type || ""); t.textContent = msg; z.appendChild(t);
+  setTimeout(() => { t.classList.add("sort"); setTimeout(() => t.remove(), 350); }, type === "err" ? 7000 : 5000);
+}
+document.querySelector(".onglets").addEventListener("keydown", ev => {
+  if(!["ArrowLeft","ArrowRight","Home","End"].includes(ev.key)) return;
+  const bs = [...document.querySelectorAll(".onglets button")], i = bs.indexOf(document.activeElement); if(i < 0) return;
+  const j = ev.key === "Home" ? 0 : ev.key === "End" ? bs.length-1 : (i + (ev.key === "ArrowRight" ? 1 : -1) + bs.length) % bs.length;
+  ev.preventDefault(); bs[j].focus(); bs[j].click();
+});
+setInterval(() => { if(CL && CL.sites.length && !enCours && Date.now() - new Date(ETAT.derniere || 0) >= cfgClients().intervalle*60000) analyserClients(false); }, 60000);
+
+</script>
+</body>
+</html>

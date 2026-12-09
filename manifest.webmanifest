@@ -1,0 +1,23 @@
+{
+  "name": "Alerte météo exploitation",
+  "short_name": "Alerte météo",
+  "description": "Alertes météo d'exploitation : relance du chauffage, neige, verglas, vent, orages et alertes clients.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
+  "categories": ["weather", "business", "productivity"],
+  "icons": [
+    {"src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icones/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Alertes clients", "url": "./#attente", "icons": [{"src": "icones/icone-192.png", "sizes": "192x192"}]},
+    {"name": "Sites surveillés", "url": "./#sites", "icons": [{"src": "icones/icone-192.png", "sizes": "192x192"}]}
+  ]
+}
