@@ -346,7 +346,29 @@ svg .sv1{stroke:var(--ht-orange)} svg .sv2{stroke:var(--rouge)} svg .sv3{stroke:
 svg .eclair{fill:var(--ht-orange)}
 .legende{font-size:.82rem}
 
-/* ---- Réglages ---- */
+/* ---- Réglages (onglet dédié) ---- */
+.reg-tete{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin:26px 0 14px}
+.reg-titre{margin:0}
+.reg-intro{margin:6px 0 0;color:var(--doux);font-size:.92rem;max-width:68ch}
+div.reglages{margin-top:0;padding-bottom:6px}
+div.reglages fieldset.gr{margin-bottom:14px}
+#form input.invalide,#form select.invalide{border-color:var(--rouge)!important;box-shadow:0 0 0 3px rgba(198,40,40,.15);background:#FFF5F5}
+.barre-enreg{position:sticky;bottom:0;z-index:20;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;
+  margin:16px -4px 0;padding:12px 16px;background:var(--panneau);border-top:3px solid var(--ht-orange);border-radius:6px 6px 0 0;box-shadow:0 -8px 24px -14px rgba(0,0,0,.35)}
+.etat-reg{margin-right:auto;font-size:.88rem;font-weight:600;display:inline-flex;align-items:center;gap:8px;color:var(--doux)}
+.etat-reg:empty{display:none}
+.etat-reg::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+.etat-reg.sale{color:var(--ht-orange-f)} .etat-reg.ok{color:var(--vert)} .etat-reg.err{color:var(--rouge)}
+#btnSave.fait{background:var(--vert);border-color:var(--vert)}
+.pastille-sale[hidden]{display:none!important}
+.pastille-sale{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ht-orange);margin-left:6px;vertical-align:middle}
+.onglets .ong-reg{display:inline-flex;align-items:center}
+.onglets .ong-reg svg,.btn-reg svg{display:inline-block!important;flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;vertical-align:-3px}
+.onglets .ong-reg svg{margin-right:6px}
+.btn-reg{display:inline-flex;align-items:center;gap:7px}
+.bandeau.info{background:var(--froid-l);border-left:4px solid var(--ht-canard);padding:10px 14px;border-radius:4px;margin-bottom:14px;font-size:.9rem}
+.toasts{pointer-events:none}.toast{pointer-events:auto}
+@media (max-width:640px){.toasts{top:12px;bottom:auto}.barre-enreg{justify-content:stretch}.barre-enreg .btn{flex:1 1 100%}.etat-reg{flex-basis:100%}}
 details.reglages{margin-top:30px}
 details.reglages summary{display:flex;align-items:center;gap:10px;font:800 1.05rem var(--f-titre)}
 details.reglages summary::before{content:"";width:18px;height:18px;flex:none;background:var(--ht-orange);clip-path:polygon(0 0,58% 0,100% 50%,58% 100%,0 100%,42% 50%);transition:transform .2s}
@@ -576,6 +598,7 @@ table.matrice tbody tr.ls:hover th,table.matrice tbody tr.ls:hover td.vide,table
       <span id="maj" data-etat="charge">Chargement…</span>
       <button class="btn" id="btnInstaller" type="button" hidden>Installer l'application</button>
       <button class="btn prim" id="btnMaj" type="button">Actualiser</button>
+      <button class="btn btn-reg" id="btnReglages" type="button" title="Réglages du site et des seuils" aria-label="Réglages du site et des seuils"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4z"/></svg><span>Réglages</span></button>
       <a class="btn lienVig" href="https://vigilance.meteofrance.fr/fr/loiret" target="_blank" rel="noopener">Vigilance Météo-France</a>
     </div>
   </header>
@@ -588,6 +611,7 @@ table.matrice tbody tr.ls:hover th,table.matrice tbody tr.ls:hover td.vide,table
     <button role="tab" type="button" aria-selected="false" data-onglet="attente">Alertes clients <span class="compte" id="nbAttente"></span></button>
     <button role="tab" type="button" aria-selected="false" data-onglet="traitees">Traitées (10 j)</button>
     <button role="tab" type="button" aria-selected="false" data-onglet="sites">Fichier clients</button>
+    <button role="tab" type="button" aria-selected="false" data-onglet="reglages" class="ong-reg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.6-2-3.4-2.4 1a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.4 2.5A7.5 7.5 0 0 0 7 6.5l-2.4-1-2 3.4 2 1.6a7.6 7.6 0 0 0 0 3l-2 1.6 2 3.4 2.4-1a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.4 1 2-3.4z"/></svg>Réglages<span class="pastille-sale" id="pastilleReg" hidden title="Modifications non enregistrées"></span></button>
   </nav>
 </div></div>
 <div class="page" id="o-vue" data-panneau hidden>
@@ -667,8 +691,18 @@ table.matrice tbody tr.ls:hover th,table.matrice tbody tr.ls:hover td.vide,table
       <div class="bloc defil" id="tableau"></div>
     </section>
 
-  <details class="reglages bloc">
-    <summary>Réglages du site et des seuils</summary>
+
+  <footer id="pied"></footer>
+</div>
+
+<div class="page" id="o-reglages" data-panneau hidden>
+  <div class="reg-tete">
+    <div><h2 class="reg-titre">Réglages du site et des seuils</h2>
+    <p class="reg-intro">Ils s'appliquent au tableau de bord de votre site et restent enregistrés sur cet appareil. Les nombres se saisissent avec une virgule ou un point (ex. 14,5).</p></div>
+    <button class="btn" type="button" id="btnVoirTdb">Voir le tableau de bord</button>
+  </div>
+  <div id="regAvis"></div>
+  <div class="reglages bloc">
     <fieldset class="gr"><legend>Localisation par code postal</legend>
     <form class="cp" id="cpForm" autocomplete="off">
       <label for="cpInput" class="sr">Code postal</label>
@@ -681,17 +715,17 @@ table.matrice tbody tr.ls:hover th,table.matrice tbody tr.ls:hover td.vide,table
     <form id="form" onsubmit="return false">
       <fieldset class="gr"><legend>Site</legend><div class="champs">
         <label class="l2"><span class="lib" title="Nom du site">Nom du site</span><span class="saisie"><input name="nom" type="text"></span></label>
-        <label><span class="lib" title="Latitude">Latitude</span><span class="saisie"><input name="lat" type="number" step="0.0001"><span class="u">°</span></span></label>
-        <label><span class="lib" title="Longitude">Longitude</span><span class="saisie"><input name="lon" type="number" step="0.0001"><span class="u">°</span></span></label>
+        <label><span class="lib" title="Latitude">Latitude</span><span class="saisie"><input name="lat" type="text" inputmode="decimal" autocomplete="off"><span class="u">°</span></span></label>
+        <label><span class="lib" title="Longitude">Longitude</span><span class="saisie"><input name="lon" type="text" inputmode="decimal" autocomplete="off"><span class="u">°</span></span></label>
       </div></fieldset>
 
       <fieldset class="gr"><legend>Chauffage</legend><div class="champs">
         <label class="l2"><span class="lib">Méthode de décision</span><span class="saisie"><select name="methode"><option value="tmoy">Tmoy journalière sur N jours (agent mail)</option><option value="attenuee">Température extérieure atténuée (inertie)</option></select></span></label>
-        <label><span class="lib" title="Nombre de jours consécutifs pour la règle Tmoy">Jours consécutifs</span><span class="saisie"><input name="jours" type="number" min="1" max="5"><span class="u">j</span></span></label>
-        <label><span class="lib" title="Constante de temps du bâtiment (méthode atténuée)">Constante de temps τ</span><span class="saisie"><input name="tau" type="number" min="5" max="80" step="1"><span class="u">h</span></span></label>
-        <label><span class="lib" title="Seuil de relance (Tmoy ou T atténuée)">Seuil de relance</span><span class="saisie"><input name="seuilRelance" type="number" step="0.5"><span class="u">°C</span></span></label>
-        <label><span class="lib" title="Seuil d'arrêt (Tmoy ou T atténuée)">Seuil d'arrêt</span><span class="saisie"><input name="seuilArret" type="number" step="0.5"><span class="u">°C</span></span></label>
-        <label><span class="lib" title="Matinée froide (Tmin)">Matinée froide (Tmin)</span><span class="saisie"><input name="tminMatin" type="number" step="0.5"><span class="u">°C</span></span></label>
+        <label><span class="lib" title="Nombre de jours consécutifs pour la règle Tmoy">Jours consécutifs</span><span class="saisie"><input name="jours" type="text" inputmode="decimal" autocomplete="off"><span class="u">j</span></span></label>
+        <label><span class="lib" title="Constante de temps du bâtiment (méthode atténuée)">Constante de temps τ</span><span class="saisie"><input name="tau" type="text" inputmode="decimal" autocomplete="off"><span class="u">h</span></span></label>
+        <label><span class="lib" title="Seuil de relance (Tmoy ou T atténuée)">Seuil de relance</span><span class="saisie"><input name="seuilRelance" type="text" inputmode="decimal" autocomplete="off"><span class="u">°C</span></span></label>
+        <label><span class="lib" title="Seuil d'arrêt (Tmoy ou T atténuée)">Seuil d'arrêt</span><span class="saisie"><input name="seuilArret" type="text" inputmode="decimal" autocomplete="off"><span class="u">°C</span></span></label>
+        <label><span class="lib" title="Matinée froide (Tmin)">Matinée froide (Tmin)</span><span class="saisie"><input name="tminMatin" type="text" inputmode="decimal" autocomplete="off"><span class="u">°C</span></span></label>
         <span aria-hidden="true"></span>
         <label><span class="lib" title="Période de relance, format MM-JJ à MM-JJ">Période de relance</span><span class="saisie"><input name="perRelance" type="text" placeholder="MM-JJ à MM-JJ"></span></label>
         <label><span class="lib" title="Période d'arrêt, format MM-JJ à MM-JJ">Période d'arrêt</span><span class="saisie"><input name="perArret" type="text" placeholder="MM-JJ à MM-JJ"></span></label>
@@ -700,27 +734,26 @@ table.matrice tbody tr.ls:hover th,table.matrice tbody tr.ls:hover td.vide,table
       <p class="aide">τ indicatif (valeurs Siemens, fonction ECO) : 10 h construction légère, 25 h moyenne, 50 h lourde.</p></fieldset>
 
       <fieldset class="gr"><legend>Alertes météo</legend><div class="champs">
-        <label><span class="lib" title="Horizon d'alerte">Horizon d'alerte</span><span class="saisie"><input name="horizon" type="number" step="12"><span class="u">h</span></span></label>
-        <label><span class="lib" title="Nombre de modèles minimum pour alerter">Modèles minimum</span><span class="saisie"><input name="nbMin" type="number" min="1" max="4"><span class="u">/ 4</span></span></label>
-        <label><span class="lib" title="Grand froid">Grand froid</span><span class="saisie"><input name="grandFroid" type="number" step="0.5"><span class="u">°C</span></span></label>
-        <label><span class="lib" title="Instabilité orageuse (CAPE)">Instabilité orageuse (CAPE)</span><span class="saisie"><input name="capeSeuil" type="number" step="100"><span class="u">J/kg</span></span></label>
-        <label><span class="lib" title="Rafales – travaux en hauteur">Rafales – travaux en hauteur</span><span class="saisie"><input name="ventTravaux" type="number" step="1"><span class="u">km/h</span></span></label>
-        <label><span class="lib" title="Rafales – vent fort">Rafales – vent fort</span><span class="saisie"><input name="ventFort" type="number" step="1"><span class="u">km/h</span></span></label>
-        <label><span class="lib" title="Rafales – tempête">Rafales – tempête</span><span class="saisie"><input name="ventTempete" type="number" step="1"><span class="u">km/h</span></span></label>
+        <label><span class="lib" title="Horizon d'alerte">Horizon d'alerte</span><span class="saisie"><input name="horizon" type="text" inputmode="decimal" autocomplete="off"><span class="u">h</span></span></label>
+        <label><span class="lib" title="Nombre de modèles minimum pour alerter">Modèles minimum</span><span class="saisie"><input name="nbMin" type="text" inputmode="decimal" autocomplete="off"><span class="u">/ 4</span></span></label>
+        <label><span class="lib" title="Grand froid">Grand froid</span><span class="saisie"><input name="grandFroid" type="text" inputmode="decimal" autocomplete="off"><span class="u">°C</span></span></label>
+        <label><span class="lib" title="Instabilité orageuse (CAPE)">Instabilité orageuse (CAPE)</span><span class="saisie"><input name="capeSeuil" type="text" inputmode="decimal" autocomplete="off"><span class="u">J/kg</span></span></label>
+        <label><span class="lib" title="Rafales – travaux en hauteur">Rafales – travaux en hauteur</span><span class="saisie"><input name="ventTravaux" type="text" inputmode="decimal" autocomplete="off"><span class="u">km/h</span></span></label>
+        <label><span class="lib" title="Rafales – vent fort">Rafales – vent fort</span><span class="saisie"><input name="ventFort" type="text" inputmode="decimal" autocomplete="off"><span class="u">km/h</span></span></label>
+        <label><span class="lib" title="Rafales – tempête">Rafales – tempête</span><span class="saisie"><input name="ventTempete" type="text" inputmode="decimal" autocomplete="off"><span class="u">km/h</span></span></label>
         <span aria-hidden="true"></span>
-        <label><span class="lib" title="Pluie – cumul 24 h">Pluie – cumul 24 h</span><span class="saisie"><input name="pluie24" type="number" step="1"><span class="u">mm</span></span></label>
-        <label><span class="lib" title="Pluie – intensité">Pluie – intensité</span><span class="saisie"><input name="pluieH" type="number" step="1"><span class="u">mm/h</span></span></label>
+        <label><span class="lib" title="Pluie – cumul 24 h">Pluie – cumul 24 h</span><span class="saisie"><input name="pluie24" type="text" inputmode="decimal" autocomplete="off"><span class="u">mm</span></span></label>
+        <label><span class="lib" title="Pluie – intensité">Pluie – intensité</span><span class="saisie"><input name="pluieH" type="text" inputmode="decimal" autocomplete="off"><span class="u">mm/h</span></span></label>
       </div>
       <p class="aide">Les seuils de rafales s'appliquent au maximum horaire prévu à 10 m. 45 km/h : limite de conception des PEMP extérieures (NF EN 280-1). 90 km/h : définition de la tempête sur terre par Météo-France. Les seuils « vent fort » et pluie sont des réglages internes, sans lien avec les seuils de vigilance Météo-France, définis localement.</p></fieldset>
     </form>
-    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+  </div>
+    <div class="barre-enreg">
+      <span class="etat-reg" id="etatReg" role="status" aria-live="polite"></span>
       <button class="btn prim" id="btnSave" type="button">Enregistrer et recalculer</button>
       <button class="btn" id="btnReset" type="button">Revenir aux valeurs par défaut</button>
       <button class="btn" id="btnDemo" type="button">Afficher des données de démonstration</button>
     </div>
-  </details>
-
-  <footer id="pied"></footer>
 </div>
 
 <div class="page" id="o-attente" data-panneau hidden>
@@ -1251,11 +1284,73 @@ async function actualiser(){
     $("#btnDemo2").onclick = () => { modeDemo = true; actualiser(); };
   }
 }
-function remplirForm(){ const f = $("#form"); for(const k in DEF) if(f.elements[k]) f.elements[k].value = cfg[k]; }
-$("#btnSave").onclick = () => { const f = $("#form");
-  for(const k in DEF) if(f.elements[k]) cfg[k] = typeof DEF[k]==="number" ? ((v => isNaN(v) ? DEF[k] : v)(parseFloat(f.elements[k].value.replace(",", ".")))) : f.elements[k].value;
-  ecrireStock("meteo-cvc-cfg", cfg); modeDemo = false; actualiser(); };
-$("#btnReset").onclick = () => { cfg = Object.assign({}, DEF); ecrireStock("meteo-cvc-cfg", {}); remplirForm(); modeDemo = false; actualiser(); };
+function remplirForm(){ const f = $("#form");
+  for(const k in DEF){ const el = f.elements[k]; if(!el) continue;
+    el.value = typeof DEF[k] === "number" && cfg[k] !== "" && cfg[k] != null ? String(cfg[k]).replace(".", ",") : (cfg[k] ?? "");
+    el.classList.remove("invalide"); el.removeAttribute("aria-invalid"); }
+  marquerSale(false); }
+const BORNES = {lat:[-90,90], lon:[-180,180], jours:[1,5], nbMin:[1,4], tau:[1,200], horizon:[12,168]};
+function lireForm(){
+  const f = $("#form"), out = {}, err = [];
+  for(const k in DEF){ const el = f.elements[k]; if(!el) continue;
+    el.classList.remove("invalide"); el.removeAttribute("aria-invalid");
+    if(typeof DEF[k] === "number"){
+      const t = String(el.value).trim().replace(/\s/g, "").replace(",", ".");
+      const v = t === "" ? NaN : Number(t), b = BORNES[k];
+      if(!isFinite(v) || (b && (v < b[0] || v > b[1]))){ err.push(el); el.classList.add("invalide"); el.setAttribute("aria-invalid", "true"); continue; }
+      out[k] = v;
+    } else if(/^per/.test(k)){
+      const t = el.value.trim().replace(/\s*(à|a|-|–)\s*(?=\d{2}-\d{2}$)/, " à ");
+      if(!/^\d{2}-\d{2} à \d{2}-\d{2}$/.test(t)){ err.push(el); el.classList.add("invalide"); el.setAttribute("aria-invalid", "true"); continue; }
+      out[k] = t;
+    } else out[k] = el.value.trim() || DEF[k];
+  }
+  return {out, err};
+}
+var regSale = false;
+function marquerSale(v){
+  regSale = v; const e = $("#etatReg"), p = $("#pastilleReg");
+  if(p) p.hidden = !v;
+  if(e && v){ e.className = "etat-reg sale"; e.textContent = "Modifications non enregistrées"; }
+  else if(e && e.classList.contains("sale")){ e.className = "etat-reg"; e.textContent = ""; }
+}
+function avisReglages(){
+  const z = $("#regAvis"); if(!z) return;
+  z.innerHTML = siteClient ? `<div class="bandeau info"><b>Vous consultez le site client « ${esc(siteClient.nom)} ».</b> Ses seuils viennent du fichier clients : une modification ici ne vaut que pour cette consultation. Pour modifier vos propres réglages, cliquez d'abord sur « Revenir à mon site ».</div>` : "";
+}
+function enregistrerReglages(){
+  const {out, err} = lireForm(), e = $("#etatReg");
+  if(err.length){
+    err[0].focus();
+    e.className = "etat-reg err"; e.textContent = err.length > 1 ? `${err.length} valeurs à corriger` : "1 valeur à corriger";
+    toast("Enregistrement impossible : corrigez les champs encadrés en rouge (nombre attendu, ex. 14,5 ; période au format 09-01 à 11-30).", "err");
+    return;
+  }
+  Object.assign(cfg, out);
+  let ok = true;
+  if(!siteClient){
+    ecrireStock("meteo-cvc-cfg", cfg);
+    try { ok = localStorage.getItem("meteo-cvc-cfg") === JSON.stringify(cfg); } catch(x){ ok = false; }
+  }
+  marquerSale(false);
+  const h = new Date().toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"});
+  e.className = "etat-reg " + (ok ? "ok" : "err");
+  e.textContent = siteClient ? `Appliqué à ${siteClient.nom} à ${h} (non enregistré)` : ok ? `Enregistré à ${h}` : "Non enregistré sur cet appareil";
+  toast(siteClient ? `Seuils appliqués à ${siteClient.nom} pour cette consultation. Prévisions recalculées.`
+    : ok ? "Réglages enregistrés. Prévisions recalculées : ouvrez le tableau de bord pour voir le résultat."
+    : "Le navigateur refuse d'enregistrer (navigation privée ou stockage bloqué). Les réglages s'appliquent jusqu'à la fermeture de la page.", ok ? "ok" : "err");
+  const b = $("#btnSave"); b.classList.add("fait"); b.textContent = "✓ Enregistré"; setTimeout(() => { b.classList.remove("fait"); b.textContent = "Enregistrer et recalculer"; }, 2200);
+  $("#sousTitre").textContent = cfg.nom; modeDemo = false; actualiser();
+}
+$("#btnSave").onclick = enregistrerReglages;
+$("#form").addEventListener("input", () => marquerSale(true));
+$("#form").addEventListener("change", () => marquerSale(true));
+$("#form").addEventListener("keydown", ev => { if(ev.key === "Enter" && ev.target.tagName === "INPUT"){ ev.preventDefault(); enregistrerReglages(); } });
+$("#btnReglages").onclick = () => { basculer("reglages"); history.replaceState(null, "", "#reglages"); window.scrollTo(0, 0); };
+$("#btnVoirTdb").onclick = () => { basculer("tdb"); history.replaceState(null, "", "#tdb"); window.scrollTo(0, 0); };
+window.addEventListener("beforeunload", ev => { if(regSale){ ev.preventDefault(); ev.returnValue = ""; } });
+$("#btnReset").onclick = () => { cfg = Object.assign({}, DEF); ecrireStock("meteo-cvc-cfg", {}); remplirForm(); modeDemo = false;
+  toast("Valeurs par défaut rétablies.", "ok"); $("#etatReg").className = "etat-reg ok"; $("#etatReg").textContent = "Valeurs par défaut"; $("#sousTitre").textContent = cfg.nom; actualiser(); };
 $("#btnDemo").onclick = () => { modeDemo = true; actualiser(); };
 $("#btnMaj").onclick = () => { modeDemo = false; actualiser(); };
 
@@ -1675,11 +1770,11 @@ function voirSite(id){
   $("#pilote").innerHTML = `<span><b>${esc(entiteDe(s))}${entiteDe(s) !== s.client ? " · " + esc(s.client) : ""}</b> – seuils du fichier clients (vos propres réglages ne sont pas modifiés).</span> <button class="btn" type="button" id="btnRetour">Revenir à mon site</button>`;
   if($("#selSite")) $("#selSite").value = id;
   $("#pilote").hidden = false; $("#btnRetour").onclick = revenirSite;
-  remplirForm(); basculer("tdb"); window.scrollTo(0,0); $("#sousTitre").textContent = cfg.nom; actualiser();
+  remplirForm(); avisReglages(); basculer("tdb"); window.scrollTo(0,0); $("#sousTitre").textContent = cfg.nom; actualiser();
 }
 function revenirSite(){
   siteClient = null; cfg = Object.assign({}, DEF, lireStock("meteo-cvc-cfg", {}));
-  $("#pilote").hidden = true; remplirForm(); $("#cpInput").value = cfg.cp || ""; $("#sousTitre").textContent = cfg.nom; actualiser();
+  $("#pilote").hidden = true; remplirForm(); avisReglages(); $("#cpInput").value = cfg.cp || ""; $("#sousTitre").textContent = cfg.nom; actualiser();
   if($("#selSite")) $("#selSite").value = "";
 }
 

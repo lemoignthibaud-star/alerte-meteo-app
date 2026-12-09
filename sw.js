@@ -1,7 +1,7 @@
 /* Service worker – Alerte météo exploitation
    Coquille de l'appli en cache (fonctionne hors ligne), polices et bibliothèque Excel mises en cache,
    prévisions et géocodage toujours demandés au réseau (la page garde les dernières prévisions reçues). */
-const VERSION = "alerte-meteo-v2";
+const VERSION = "alerte-meteo-v3";
 const COQUILLE = ["./", "./index.html", "./manifest.webmanifest",
   "./icones/icone-32.png", "./icones/icone-180.png", "./icones/icone-192.png", "./icones/icone-512.png", "./icones/icone-maskable-512.png"];
 const RESSOURCES = ["fonts.googleapis.com", "fonts.gstatic.com", "cdnjs.cloudflare.com"];
